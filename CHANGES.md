@@ -1,37 +1,25 @@
-### Features
+### Changes
 
-* Plot window keeps only the docked control panel; the menu bar now carries
-File, Edit, Plot and Panels, and the toolbars are gone
-* Phase portrait stays circular at any window size, so the window no longer
-resizes itself to keep the drawing area square
-* Wider control panel and a plot window that opens shorter than it is wide
+* Refresh, Legend and Plot All Separatrices sit directly on the plot window's
+menu bar instead of inside a Plot menu, so each is one click (Alt+R, Alt+D,
+Alt+T). Plot All Separatrices in particular is often used several times in a
+row, which used to cost two clicks every time
+* Control tabs reordered by how often they are needed: Orbits, Separatrices,
+Int. Params, Limit Cycles, GCF, View, Isoclines, Curves. Integration
+Parameters was next to last and is wanted whenever a system is stiff
+* The Panels menu follows the same order
 
 ### Fixes
 
-* Parameters beyond the fourth were replaced by the previously loaded file's
-values on load, and evaluated with those wrong values
-* Weak-focus study failed with "readlyapunovresult: invalid subscript
-selector": the sumtables directory was missing
-* lyapunov\_mpf could not start on Windows, giving the same error whenever the
-precision was raised
-* Heap corruption on every click outside the disc, and on selecting a zoom
-region or a limit-cycle section
-* Reading a vector field file with a very long line could overwrite memory
-* Windows install script reported success when it could not replace a running
-p4.exe, silently keeping the previous build
-
-### Packaging
-
-* The Windows archive was missing every runtime library that is not part of
-Qt itself, so p4.exe stopped with "libstdc++-6.dll was not found" and could
-never start. The whole set is now bundled, and the build fails if any
-library is missing instead of publishing a package that cannot run
-* New Windows installer, `P4-windows-x86_64-setup.exe`: Start menu entry,
-uninstaller, and write access to the sumtables folder
-* Ship the sumtables directory in the macOS disk image and the Windows archive (was causing some erros while computing vector fields)
-* lyapunov\_mpf inside the macOS bundle still pointed at Homebrew and could
-not start on a Mac without it, giving the same weak-focus error
-* Read the macOS bundle version from version.h instead of a hardcoded value
-* Intel macOS builds are no longer produced automatically — build from
-source with install\_mac.sh
-
+* P4 ignored the directory it was started in and looked for files in the
+user's Documents folder instead, so the "Start in" field of a Windows
+shortcut had no effect. It now keeps the directory it was launched from and
+only falls back when that directory cannot be written to
+* Settings were discarded on every upgrade, which threw away the path to
+Maple and asked for it again after each new release. They are now kept as
+long as they still point at something
+* Maple was not detected on 64-bit installations: the installer records its
+location under EXEPATH64 and P4 only read EXEPATH
+* p4 -x hung forever on the first run of a new version, waiting on a
+first-run dialog that batch mode never shows, and again whenever Maple could
+not be started. It now reports the problem and exits non-zero

@@ -1,132 +1,93 @@
-# P4 7.3.0
+# P4 7.3.1
 
-*August 2026*
+*September 2026*
 
-A bug-fix and interface release. The most important change is that vector
-fields with more than four parameters are now evaluated with the values you
-actually entered, and that weak-focus studies no longer fail on a fresh
-installation.
-
----
-
-## Fixed
-
-### Parameters beyond the fourth were silently lost
-
-The parameter panel shows four rows at a time and kept the rest in an internal
-copy. Loading a vector field refreshed only the visible rows, so parameters 5
-and up were replaced by the values left over from the previously opened file —
-usually empty. Scrolling down showed them as blank, and, worse, the evaluation
-ran with those wrong values without any warning.
-
-If you work with more than four parameters, results produced with earlier
-versions are worth re-checking.
-
-### "Error (readlyapunovresult) invalid subscript selector"
-
-Studying a weak focus failed with this message from Maple. The `lyapunov`
-helper stores summation tables in a `sumtables` directory next to the program
-and creates them the first time it runs; that directory was missing from every
-package, so the helper stopped before writing its result and Maple read an
-empty file. It is now included in the Windows, macOS and Linux packages.
-
-The arbitrary-precision helper (`lyapunov_mpf`, used when you raise the
-precision) could not start at all on Windows for a related reason, producing
-exactly the same error. It is now self-contained.
-
-### Crashes
-
-- **Clicking outside the disc.** Every click on the plot window outside the
-  Poincaré disc corrupted the program's memory. The damage usually surfaced
-  later and elsewhere — most often when leaving the plot window — which made it
-  look unrelated to clicking.
-- **Selecting a zoom region or a limit-cycle section** had the same defect.
-- **Batch mode** (`p4 -x`) crashed as soon as Maple finished, and then, once
-  that was fixed, kept running instead of exiting. It now completes and exits
-  cleanly.
-
-### Malformed input files
-
-A vector field file with a very long line could overwrite memory while being
-read. All the affected reads are now bounded.
+A follow-up to 7.3.0 that acts on feedback from long-time users. Two of the
+four fixes below are things that made P4 harder to live with after an upgrade
+rather than outright bugs, which is why they had gone unreported for so long.
 
 ---
 
 ## Changed
 
-### Plot window
+### The plot window's most-used commands are one click again
 
-The two toolbars are gone. The side panel with the eight control tabs is now
-the only place controls live, and the menu bar carries what has no tab of its
-own:
+Refresh, Legend and Plot All Separatrices were inside a `Plot` menu, so every
+single use cost two clicks -- open the menu, pick the item. Plot All
+Separatrices is often pressed several times in a row while a portrait is being
+built up, which made this the most irritating part of the new layout.
 
-| Menu | Contains |
+All three now sit directly on the menu bar, next to File, Edit and Panels, and
+each responds to a single click or to `Alt+R`, `Alt+D` and `Alt+T`.
+
+| | |
 |---|---|
-| File | Print, Close |
-| Edit | Undo, Redo |
-| Plot | Refresh, Legend, Plot All Separatrices |
-| Panels | the eight tabs, so their keyboard shortcuts keep working |
+| Refresh | `Alt+R` |
+| Legend | `Alt+D` |
+| Plot All Separatrices | `Alt+T` |
 
-Print and Close now use the standard shortcuts (`Ctrl+P`, `Ctrl+W`).
+### The control tabs are ordered by how often they are used
 
-### The phase portrait stays circular
+The side panel is not wide enough to show all eight tabs at once, so the order
+decides which ones you have to hunt for. It was grouped by theme; it is now
+grouped by how often each one is actually needed:
 
-Resizing the window used to stretch the Poincaré disc into an ellipse, and the
-program compensated by resizing the window itself until the drawing area was
-square again — so the window fought you whenever you tried to reshape it.
+**Orbits · Separatrices · Int. Params · Limit Cycles · GCF · View · Isoclines · Curves**
 
-The drawing now uses the same scale on both axes and centres the result, so the
-disc is circular at any window size and the window keeps the shape you give it.
-This also removes a calculation based on the screen's reported physical size,
-which is unreliable on high-resolution displays and made the behaviour differ
-between Windows and macOS.
-
-### Layout
-
-The control panel is wider and easier to read, and the plot window opens
-shorter than it is wide, leaving more room for the portrait itself.
+Integration Parameters moves from next-to-last to third. It is the panel you
+reach for whenever a system is stiff or the integration misbehaves, which is
+exactly when you do not want to be looking for it. The Panels menu lists them
+in the same order.
 
 ---
 
-## Packaging
+## Fixed
 
-### The Windows archive could not start
+### P4 ignored the directory it was started in
 
-It contained the four programs and five Qt libraries — and nothing else. Every
-other runtime library Qt and P4 depend on (the C++ runtime, PCRE2, HarfBuzz,
-FreeType, ICU, zlib, libpng, MPFR, and a dozen more) was left out, so
-`p4.exe` stopped with *"libstdc++-6.dll was not found"* before it drew
-anything. This was a fault in the automated build, not in any particular
-installation.
+Putting the directory that holds your vector-field files in the **Start in**
+field of a Windows shortcut had no effect: P4 replaced it at startup and
+looked in your Documents folder instead, which on a managed machine is
+redirected into OneDrive.
 
-The complete set now ships, and the build refuses to publish a package whose
-libraries do not all resolve.
+This was introduced in 7.2.0, as part of a fix for macOS, where an application
+launched from Finder starts in a directory it is not allowed to write to. P4
+now checks whether the directory it inherited can actually be written to and
+only replaces it when it cannot, so a deliberate **Start in** is respected.
 
-### There is an installer again
+### Settings were thrown away on every upgrade
 
-`P4-windows-x86_64-setup.exe` installs P4 the way the original distribution
-did: a Start menu entry, an uninstaller, and upgrades in place. The plain
-archive is still published for anyone who prefers to unpack it themselves.
+Installing a new version discarded the stored settings, including the path to
+Maple -- so P4 asked for it again after each release, and the automatic search
+usually could not find it. Settings are now kept as long as they still point
+at something that exists, and only what is missing or stale is filled in.
 
-The installer also makes the `sumtables` folder writable, which a normal user
-account does not get under `C:\Program Files` — and which `lyapunov` needs.
+This was made worse by a second problem: 64-bit Maple records its program
+directory in the registry under `EXEPATH64`, and P4 only ever read `EXEPATH`.
+Automatic detection therefore failed on essentially every current
+installation. Both values are now read.
 
-### Other
+### Batch mode could hang
 
-- The `sumtables` directory ships with the macOS disk image and the Windows
-  archive.
-- Inside the macOS bundle, `lyapunov_mpf` still referenced Homebrew's copies
-  of MPFR and GMP, so it could not start on a Mac that has no Homebrew,
-  producing the same weak-focus error. Those libraries are now inside the
-  bundle.
-- Intel Macs are no longer built automatically. Building them meant
-  cross-compiling through Rosetta 2, which took about an hour and failed too
-  often; build from source with `./install_mac.sh` instead.
-- The macOS application bundle reports the real version number instead of a
-  fixed one.
-- The Windows install script now stops with a clear message if it cannot
-  replace a running copy of the program, instead of reporting success and
-  leaving the previous build in place.
+`p4 -x`, which evaluates a vector field and exits, hung forever on the first
+run after an upgrade: it was waiting for someone to dismiss a first-run dialog
+that batch mode never puts on screen. It also hung whenever Maple could not be
+started at all. It now reports the problem on standard error and exits with a
+non-zero status.
+
+---
+
+## Unchanged, deliberately
+
+The **Accuracy** and **Precision** parameters have not been touched. They do
+different things -- Accuracy is the threshold below which a number counts as
+zero, Precision is the number of digits every computation carries -- but the
+names do not make that clear, and settling on better ones means agreeing with
+the terminology used in the book. That change is being discussed and will come
+separately.
+
+The vector-field file format is untouched, as always: same fields, same order.
+Files written by any earlier version load unchanged.
 
 ---
 
@@ -138,7 +99,5 @@ account does not get under `C:\Program Files` — and which `lyapunov` needs.
 | Windows (plain archive) | `P4-windows-x86_64.zip` |
 | macOS (Apple Silicon) | `P4-macOS-arm64.dmg` |
 
-Intel Macs are no longer built automatically; build from source with
-`./install_mac.sh`.
-
-Maple is required at run time and is not included.
+Maple is required at run time and is not included. Intel Macs are not built
+automatically; build from source with `./install_mac.sh`.
