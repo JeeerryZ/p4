@@ -26,6 +26,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QSettings>
 #include <QStandardPaths>
 
@@ -141,36 +142,70 @@ int getMathPackage(void)
 //                      READ / SAVE SETTINGS
 // -----------------------------------------------------------------------
 
+// A stored Maple path is usable when it still points at something.  The
+// setting keeps the quoting used on the command line, so strip that first; a
+// bare command name is resolved through PATH at start-up and cannot be
+// checked here, so it is accepted.
+static bool storedMapleExeIsUsable(const QString &setting)
+{
+    QString path{setting.trimmed()};
+    if (path.length() >= 2 && path.startsWith('"') && path.endsWith('"'))
+        path = path.mid(1, path.length() - 2);
+    if (path.isEmpty())
+        return false;
+
+    QFileInfo fi{path};
+    if (fi.fileName() == path)
+        return true;
+    return fi.exists() && fi.isFile();
+}
+
 bool readP4Settings(void)
 {
     QSettings *p4settings = new QSettings();
-    bool _ok = false;
 
     s_Settings_changed = false;
 
-    if (p4settings->value("/Version").toString() == g_p4Version) {
-        _ok = true;
-        s_Settings_sumtablepath = p4settings->value("/SumtablePath").toString();
-        s_Settings_temppath     = p4settings->value("/TempPath").toString();
-        s_Settings_mapleexe     = p4settings->value("/MapleExe").toString();
-        s_Settings_mathmanipulator = "Maple";
-
-        if (s_Settings_mapleexe.isEmpty())
-            _ok = false;
-    }
+    // Settings survive a version upgrade.  They used to be thrown away
+    // whenever the stored /Version differed from the running one, which
+    // discarded a Maple path the user had typed in by hand and made every new
+    // release ask for it again -- and re-detection frequently fails, so the
+    // answer was not even a good one.  Keep whatever is still usable and fill
+    // in only what is missing or stale.
+    QString storedVersion   = p4settings->value("/Version").toString();
+    s_Settings_sumtablepath = p4settings->value("/SumtablePath").toString();
+    s_Settings_temppath     = p4settings->value("/TempPath").toString();
+    s_Settings_mapleexe     = p4settings->value("/MapleExe").toString();
+    s_Settings_mathmanipulator = getDefaultMathManipulator();
 
     delete p4settings;
+    p4settings = nullptr;
 
-    if (!_ok) {
-        s_Settings_sumtablepath    = getDefaultP4SumTablePath();
-        s_Settings_temppath        = getDefaultP4TempPath();
-        s_Settings_mapleexe        = getDefaultMapleInstallation();
-        s_Settings_mathmanipulator = getDefaultMathManipulator();
-        s_Settings_changed         = true;
-        return false;
+    // New version: the stored stamp has to be rewritten on exit.
+    if (storedVersion != g_p4Version)
+        s_Settings_changed = true;
+
+    // The sumtables directory travels with the program, so a path left over
+    // from an older install location has to be refreshed.
+    if (s_Settings_sumtablepath.isEmpty() ||
+        !QDir(s_Settings_sumtablepath).exists()) {
+        s_Settings_sumtablepath = getDefaultP4SumTablePath();
+        s_Settings_changed = true;
     }
 
-    return true;
+    if (s_Settings_temppath.isEmpty() || !QDir(s_Settings_temppath).exists()) {
+        s_Settings_temppath = getDefaultP4TempPath();
+        s_Settings_changed = true;
+    }
+
+    if (storedMapleExeIsUsable(s_Settings_mapleexe))
+        return true;
+
+    // Nothing usable stored: fall back to detection and let the caller run the
+    // first-run flow so the user can confirm what was found.
+    s_Settings_mapleexe = getDefaultMapleInstallation();
+    s_Settings_changed = true;
+    return false;
 }
 
 void saveP4Settings(void)

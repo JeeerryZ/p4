@@ -36,6 +36,7 @@
 #include <QDir>
 #include <QMessageBox>
 #include <QStandardPaths>
+#include <QTemporaryFile>
 
 /*
     ----------------------------------------------------------------------------
@@ -113,6 +114,18 @@ void handleCommandLineArgument(char *arg)
     return;
 }
 
+// The current directory is usable when a file can actually be created in it:
+// existence is not enough ("/" exists but no ordinary user may write there).
+static bool currentDirIsUsable(void)
+{
+    QDir d{QDir::current()};
+    if (!d.exists())
+        return false;
+
+    QTemporaryFile probe{d.absoluteFilePath("p4-XXXXXX.tmp")};
+    return probe.open();
+}
+
 int main(int argc, char *argv[])
 {
     int returnvalue;
@@ -142,12 +155,17 @@ int main(int argc, char *argv[])
     g_p4app->setQuitOnLastWindowClosed(false);
 
     // GUI apps can be launched with an arbitrary (sometimes read-only)
-    // current directory -- e.g. "/" when double-clicking a macOS .app
-    // bundle from Finder. Vector-field files and Maple's result/table
-    // files are written using paths relative to the current directory
-    // (e.g. "untitled_vec.tab"), so start out in a writable, sensible
-    // default location.
-    {
+    // current directory -- e.g. "/" when double-clicking a macOS .app bundle
+    // from Finder. Vector-field files and Maple's result/table files are
+    // written using paths relative to the current directory (e.g.
+    // "untitled_vec.tab"), so an unusable one has to be replaced.
+    //
+    // Only replace it when it really is unusable.  On Windows the "Start in"
+    // field of a shortcut sets this directory deliberately, and 7.2.0/7.3.0
+    // overrode it unconditionally -- so P4 ignored it and looked in the user's
+    // Documents folder instead, which on a managed machine is redirected into
+    // OneDrive.
+    if (!currentDirIsUsable()) {
         QString docs =
             QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
         if (!docs.isEmpty() && QDir(docs).exists())
@@ -194,7 +212,11 @@ int main(int argc, char *argv[])
         g_p4stardlg->findWindow_->onBtnLoad();
     }
 
-    if (!v) {
+    // readP4Settings() also reports "not ok" when the stored settings belong to
+    // an earlier version, so this first-run flow runs after every upgrade.  In
+    // batch mode there is no one to dismiss it and the modal dialog hangs the
+    // process forever -- p4 -x never returned on the first run of a new build.
+    if (!v && !g_cmdLine_AutoExit) {
         QMessageBox::information(g_p4stardlg, "P4",
                                  "Welcome to P4.\n\n"
                                  "Since P4 did not find program settings, it "

@@ -298,6 +298,12 @@ QString getDefaultMapleInstallation(void)
             "HKEY_LOCAL_MACHINE\\Software\\Waterloo Maple\\" + mapleversion,
             QSettings::NativeFormat);
         maplepath = maplesettings->value("/EXEPATH").toString();
+        // 64-bit Maple records its bin directory under EXEPATH64 and leaves
+        // EXEPATH unset, so reading only EXEPATH found nothing on every
+        // modern installation and P4 fell back to a bare "cmaple" -- which is
+        // not on PATH, so the evaluation then failed to start.
+        if (maplepath.isEmpty())
+            maplepath = maplesettings->value("/EXEPATH64").toString();
         delete maplesettings;
         maplesettings = nullptr;
         if (maplepath.length() != 0) {

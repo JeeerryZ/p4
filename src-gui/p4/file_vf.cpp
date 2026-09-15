@@ -26,6 +26,8 @@
 #include "p4application.h"
 #include "p4settings.h"
 
+#include <cstdio>
+
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
@@ -1657,6 +1659,23 @@ void QInputVF::catchProcessError(QProcess::ProcessError prerr)
     default:
         processError_ = "Unknown error";
         break;
+    }
+
+    if (prerr == QProcess::FailedToStart) {
+        emit logOutput(QString("The symbolic manipulator could not be started: "
+                               "%1\nCheck Settings -> Maple Executable.\n")
+                           .arg(getMapleExe()));
+
+        // A process that never started never emits finished(), so nothing
+        // else would ever end this evaluation.  The GUI just shows the message
+        // above and stays usable, but batch mode has no window to show it in
+        // and p4 -x would wait in exec() forever.
+        if (g_cmdLine_AutoExit) {
+            std::fprintf(stderr,
+                         "p4: cannot start the symbolic manipulator (%s).\n",
+                         qPrintable(getMapleExe()));
+            g_p4app->requestExit(1);
+        }
     }
 }
 

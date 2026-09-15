@@ -23,6 +23,8 @@
 #include "file_vf.h"
 #include "win_event.h"
 
+#include <QTimer>
+
 QP4Application *g_p4app = nullptr;
 
 QP4Application::QP4Application(int &argc, char **argv)
@@ -90,7 +92,7 @@ void QP4Application::signalEvaluated(int exitCode)
         // count as closing the last window and quitOnLastWindowClosed never
         // fires -- exec() would keep running with no window left.  Stop the
         // event loop explicitly.
-        quit();
+        requestExit(0);
         return;
     }
 
@@ -146,4 +148,29 @@ void QP4Application::signalSaved(void)
 {
     QP4Event *e = new QP4Event((QEvent::Type)TYPE_SIGNAL_SAVED, nullptr);
     g_p4app->postEvent(g_p4stardlg, e);
+}
+
+// -----------------------------------------------------------------------
+//                          REQUESTEXIT
+// -----------------------------------------------------------------------
+//
+// quit() and exit() do nothing when the event loop is not running yet, and in
+// batch mode main() starts the evaluation before it reaches exec().  A short
+// script can finish -- and a missing Maple executable makes QProcess::start()
+// fail synchronously, inside the call -- while main() is still on its way
+// there, so the request would simply be dropped and p4 -x would then sit in
+// exec() forever with no window left to close.  Going through the event queue
+// makes it arrive once the loop is running, whichever order things happen in.
+
+void QP4Application::requestExit(int code)
+{
+    // The first request wins.  A Maple executable that cannot be started is
+    // reported by catchProcessError and then again, as an ordinary "evaluation
+    // over", by the caller that checked QProcess::state() -- and that second
+    // path asks for 0.  Keeping the first keeps the failure in the exit code.
+    if (exitRequested_)
+        return;
+    exitRequested_ = true;
+
+    QTimer::singleShot(0, this, [this, code]() { this->exit(code); });
 }

@@ -52,6 +52,14 @@ class QP4Application : public QApplication
     void signalLoaded(void);
     void signalSaved(void);
     void catchProcessError(QProcess::ProcessError);
+
+  public:
+    // Ends the process from batch mode.  Use this instead of quit()/exit():
+    // see the comment on the definition in p4application.cpp.
+    void requestExit(int code);
+
+  private:
+    bool exitRequested_{false};
 };
 
 extern QP4Application *g_p4app;
