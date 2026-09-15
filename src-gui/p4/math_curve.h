@@ -45,5 +45,11 @@ bool evalCurveFinish(void);
 bool runTaskCurve(int task, int precision, int points);
 void draw_curve(QWinSphere *spherewnd, P4ORBIT sep, int color, int dashes);
 void deleteLastCurve(QWinSphere *);
+void deleteAllCurves(QWinSphere *);
+
+// Which chart the running evaluation is on, and how many there are, so the
+// plot window can say what it is doing during the multi-chart sequence.
+int evalCurveChart(void);
+int evalCurveChartCount(void);
 
 #endif // MATH_CURVE_H

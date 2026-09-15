@@ -58,6 +58,10 @@ class QCurveDlg : public QWidget
 
     QBoxLayout *mainLayout_;
 
+    // True while Maple is turning the typed curve into a polynomial table.
+    // finishCurveEvaluation() serves both that run and the chart sequence and
+    // has to tell them apart.
+    bool evaluatingTable_{false};
     int evaluating_points_;
     int evaluating_memory_;
     int evaluating_precision_;

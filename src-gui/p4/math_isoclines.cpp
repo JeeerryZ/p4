@@ -272,7 +272,16 @@ void deleteLastIsocline(QWinSphere *sp)
     if (g_VFResults.isocline_vector_.empty())
         return;
 
-    g_VFResults.isocline_vector_.pop_back();
+    g_VFResults.popLastIsocline();
+    g_last_isoclines_point = nullptr;
     
+    sp->refresh();
+}
+
+void deleteAllIsoclines(QWinSphere *sp)
+{
+    g_VFResults.clearIsoclines();
+    g_last_isoclines_point = nullptr;
+
     sp->refresh();
 }

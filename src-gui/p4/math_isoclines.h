@@ -45,5 +45,6 @@ bool evalIsoclinesFinish();
 bool runTaskIsoclines(int task, int precision, int points);
 void draw_isoclines(QWinSphere *spherewnd, P4ORBIT isoc, int color, int dashes);
 void deleteLastIsocline(QWinSphere *sp);
+void deleteAllIsoclines(QWinSphere *sp);
 
 #endif // MATH_ISOCLINES_H

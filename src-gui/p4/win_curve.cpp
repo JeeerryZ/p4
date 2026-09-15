@@ -23,12 +23,14 @@
 #include "file_vf.h"
 #include "math_curve.h"
 #include "math_polynom.h"
+#include "win_plot.h"
 
 #include <QButtonGroup>
 #include <QFrame>
 #include <QLabel>
 #include <QMessageBox>
 #include <QSpinBox>
+#include <QStatusBar>
 #include <QStyle>
 
 QCurveDlg::QCurveDlg(QPlotWnd *plt, QWinSphere *sp)
@@ -182,9 +184,18 @@ void QCurveDlg::onBtnEvaluate()
 
     // FIRST: create filename_veccurve.tab for transforming the curve QString to
     // a list of P4POLYNOM2
+    // Both buttons stay down until Maple has written the table.  Pressing
+    // Evaluate again mid-run used to tear down the live QProcess, which killed
+    // Maple and aborted the plot half way through the charts; and Plot used to
+    // be enabled here, before the table existed, so pressing it quickly gave
+    // "Cannot read curve".
+    evaluatingTable_ = true;
+    btnEvaluate_->setEnabled(false);
+    btnPlot_->setEnabled(false);
+    plotwnd_->statusBar()->showMessage("Preparing curve...");
+
     g_ThisVF->curveDlg_ = this;
     g_ThisVF->evaluateCurveTable();
-    btnPlot_->setEnabled(true);
 }
 
 void QCurveDlg::onBtnPlot()
@@ -211,11 +222,13 @@ void QCurveDlg::onBtnPlot()
     evaluating_precision_ = precis;
 
     btnPlot_->setEnabled(false);
+    btnEvaluate_->setEnabled(false);
 
     g_ThisVF->curveDlg_ = this;
     result = evalCurveStart(mainSphere_, dashes, precis, points);
     if (!result) {
         btnPlot_->setEnabled(true);
+        btnEvaluate_->setEnabled(true);
         QMessageBox::critical(this, "P4", "An error occured while plotting the "
                                           "curve.\nThe singular locus may not "
                                           "be visible, or may be partially "
@@ -236,9 +249,7 @@ void QCurveDlg::onBtnDelAll()
     btnDelAll_->setEnabled(false);
     btnDelLast_->setEnabled(false);
 
-    g_VFResults.curve_vector_.clear();
-
-    mainSphere_->refresh();
+    deleteAllCurves(mainSphere_);
 }
 
 void QCurveDlg::onBtnDelLast()
@@ -267,13 +278,25 @@ void QCurveDlg::finishCurveEvaluation()
 {
     bool result;
 
+    if (evaluatingTable_) {
+        // Maple has written the table; nothing is plotted yet.  Hand the panel
+        // back, now with Plot genuinely ready.
+        evaluatingTable_ = false;
+        btnEvaluate_->setEnabled(true);
+        btnPlot_->setEnabled(true);
+        plotwnd_->statusBar()->showMessage("Curve ready - press Plot.", 5000);
+        return;
+    }
+
     if (btnPlot_->isEnabled() == true)
-        return; // not busy??
+        return; // not busy
 
     result = evalCurveContinue(evaluating_precision_, evaluating_points_);
 
     if (result) {
         btnPlot_->setEnabled(false);
+        btnEvaluate_->setEnabled(true);
+        plotwnd_->statusBar()->showMessage("Curve plotted.", 4000);
         result = evalCurveFinish(); // return false in case an error occured
         if (!result) {
             QMessageBox::critical(this, "P4", "An error occured while plotting "
@@ -281,5 +304,10 @@ void QCurveDlg::finishCurveEvaluation()
                                               "may not be visible, or may "
                                               "be partially visible.");
         }
+    } else {
+        plotwnd_->statusBar()->showMessage(
+            QString("Computing curve: chart %1 of %2...")
+                .arg(evalCurveChart())
+                .arg(evalCurveChartCount()));
     }
 }

@@ -184,10 +184,10 @@ void QVFStudy::deleteVF()
     gcf_points_ = nullptr;
 
     // Delete curve:
-    curve_vector_.clear();
+    clearCurves();
 
     // Delete isoclines:
-    isocline_vector_.clear();
+    clearIsoclines();
 
     // Delete all orbits
     deleteOrbit(first_orbit_);
@@ -2483,4 +2483,72 @@ void QVFStudy::setupCoordinateTransformations(void)
             break;
         }
     }
+}
+
+// -----------------------------------------------------------------------
+//              FREECURVE / FREEISOCLINE and friends
+// -----------------------------------------------------------------------
+//
+// struct curves and struct isoclines own their polynomial term lists and
+// their point list through raw pointers, and are stored by value in a
+// std::vector.  Neither has a destructor -- it could not have one safely,
+// because push_back copies the struct and the copy would double free -- so
+// dropping an element from the vector used to leak everything it pointed at.
+
+void QVFStudy::freeCurve(curves &c)
+{
+    delete_term2(c.r2);
+    delete_term2(c.u1);
+    delete_term2(c.u2);
+    delete_term2(c.v1);
+    delete_term2(c.v2);
+    delete_term3(c.c);
+    deleteOrbitPoint(c.points);
+    c.r2 = c.u1 = c.u2 = c.v1 = c.v2 = nullptr;
+    c.c = nullptr;
+    c.points = nullptr;
+}
+
+void QVFStudy::freeIsocline(isoclines &c)
+{
+    delete_term2(c.r2);
+    delete_term2(c.u1);
+    delete_term2(c.u2);
+    delete_term2(c.v1);
+    delete_term2(c.v2);
+    delete_term3(c.c);
+    deleteOrbitPoint(c.points);
+    c.r2 = c.u1 = c.u2 = c.v1 = c.v2 = nullptr;
+    c.c = nullptr;
+    c.points = nullptr;
+}
+
+void QVFStudy::clearCurves(void)
+{
+    for (auto &c : curve_vector_)
+        freeCurve(c);
+    curve_vector_.clear();
+}
+
+void QVFStudy::clearIsoclines(void)
+{
+    for (auto &c : isocline_vector_)
+        freeIsocline(c);
+    isocline_vector_.clear();
+}
+
+void QVFStudy::popLastCurve(void)
+{
+    if (curve_vector_.empty())
+        return;
+    freeCurve(curve_vector_.back());
+    curve_vector_.pop_back();
+}
+
+void QVFStudy::popLastIsocline(void)
+{
+    if (isocline_vector_.empty())
+        return;
+    freeIsocline(isocline_vector_.back());
+    isocline_vector_.pop_back();
 }

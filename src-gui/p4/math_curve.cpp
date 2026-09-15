@@ -53,6 +53,9 @@ bool evalCurveStart(QWinSphere *sp, int dashes, int precision, int points)
     s_CurveError = false;
     s_CurveSphere = sp;
     s_CurveDashes = dashes;
+    // readCurve() has just pushed an empty curve, so the point list starts
+    // empty; drop any tail left over from the previous curve.
+    g_last_curve_point = nullptr;
     return runTaskCurve(s_CurveTask, precision, points);
 }
 
@@ -64,10 +67,26 @@ bool evalCurveContinue(int precision, int points)
     if (s_CurveTask == EVAL_CURVE_NONE)
         return true;
 
+    // Remember where the list ends before reading, so the points this chart
+    // adds can be drawn straight away.  The curve used to appear only once
+    // every chart had been computed -- five Maple runs of staring at an
+    // unchanged window, which is long enough to conclude that nothing is
+    // happening and press a button that cancels it.
+    P4ORBIT tail{g_last_curve_point};
+
     if (!readTaskResults(s_CurveTask)) {
         s_CurveError = true;
         return true;
     }
+
+    P4ORBIT firstNew{(tail == nullptr) ? g_VFResults.curve_vector_.back().points
+                                       : tail->next_point};
+    if (firstNew != nullptr && s_CurveSphere != nullptr) {
+        s_CurveSphere->prepareDrawing();
+        draw_curve(s_CurveSphere, firstNew, CCURV, 1);
+        s_CurveSphere->finishDrawing();
+    }
+
     s_CurveTask++;
     if (s_CurveTask == EVAL_CURVE_FINISHPOINCARE ||
         s_CurveTask == EVAL_CURVE_FINISHLYAPUNOV) {
@@ -270,7 +289,36 @@ void deleteLastCurve(QWinSphere *sp)
     if (g_VFResults.curve_vector_.empty())
         return;
 
-    g_VFResults.curve_vector_.pop_back();
+    g_VFResults.popLastCurve();
+    // g_last_curve_point pointed into the list just freed.
+    g_last_curve_point = nullptr;
 
     sp->refresh();
 }
+
+void deleteAllCurves(QWinSphere *sp)
+{
+    g_VFResults.clearCurves();
+    g_last_curve_point = nullptr;
+
+    sp->refresh();
+}
+
+// -----------------------------------------------------------------------
+//                      EVALCURVECHART / EVALCURVECHARTCOUNT
+// -----------------------------------------------------------------------
+//
+// Progress of the running evaluation, for the status bar.  The Poincare case
+// walks R2, U1, U2, V1, V2; the Poincare-Lyapunov one walks R2 and the four
+// cylinder charts -- five either way.
+
+int evalCurveChart(void)
+{
+    if (s_CurveTask >= EVAL_CURVE_LYP_R2)
+        return s_CurveTask - EVAL_CURVE_LYP_R2 + 1;
+    if (s_CurveTask >= EVAL_CURVE_R2)
+        return s_CurveTask - EVAL_CURVE_R2 + 1;
+    return 0;
+}
+
+int evalCurveChartCount(void) { return 5; }

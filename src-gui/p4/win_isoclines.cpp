@@ -194,6 +194,10 @@ void QIsoclinesDlg::onBtnEvaluate(void)
 
     // FIRST: create filename_vecisoclines.tab for transforming the isoclines
     // QString to a list of P4POLYNOM2
+    // Same guard as the Curves panel: pressing Evaluate again while a run is
+    // in progress used to tear down the live QProcess and kill Maple.
+    btnEvaluate_->setEnabled(false);
+
     g_ThisVF->isoclinesDlg_ = this;
     g_ThisVF->evaluateIsoclinesTable();
     btnPlot_->setEnabled(true);
@@ -223,12 +227,14 @@ void QIsoclinesDlg::onBtnPlot(void)
     evaluating_precision_ = precis;
 
     btnPlot_->setEnabled(false);
+    btnEvaluate_->setEnabled(false);
 
     g_ThisVF->isoclinesDlg_ = this;
 
     result = evalIsoclinesStart(mainSphere_, dashes, precis, points);
     if (!result) {
         btnPlot_->setEnabled(true);
+        btnEvaluate_->setEnabled(true);
         QMessageBox::critical(this, "P4",
                               "An error occured while plotting the "
                               "isoclines.\nThe singular locus may not "
@@ -250,9 +256,7 @@ void QIsoclinesDlg::onBtnDelAll(void)
     btnDelAll_->setEnabled(false);
     btnDelLast_->setEnabled(false);
 
-    g_VFResults.isocline_vector_.clear();
-
-    mainSphere_->refresh();
+    deleteAllIsoclines(mainSphere_);
 }
 
 void QIsoclinesDlg::onBtnDelLast(void)
@@ -304,13 +308,17 @@ void QIsoclinesDlg::finishIsoclinesEvaluation()
 {
     bool result;
 
-    if (btnPlot_->isEnabled() == true)
-        return; // not busy??
+    if (btnPlot_->isEnabled() == true) {
+        // Table written, nothing plotted yet: hand the panel back.
+        btnEvaluate_->setEnabled(true);
+        return;
+    }
 
     result = evalIsoclinesContinue(evaluating_precision_, evaluating_points_);
 
     if (result) {
         btnPlot_->setEnabled(false);
+        btnEvaluate_->setEnabled(true);
         result = evalIsoclinesFinish(); // return false in case an error occured
         if (!result) {
             QMessageBox::critical(this, "P4",

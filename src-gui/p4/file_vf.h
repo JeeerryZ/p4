@@ -199,6 +199,9 @@ class QInputVF : public QObject
 
   public slots:
     void finishEvaluation(int);
+    // Takes down evalProcess_ without killing a run in progress; see the
+    // definition in file_vf.cpp.
+    void disposeEvalProcess();
     void catchProcessError(QProcess::ProcessError);
     void readProcessStdout();
     void onTerminateButton();

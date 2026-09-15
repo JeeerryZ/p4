@@ -1335,10 +1335,7 @@ void QInputVF::evaluate(void)
     evaluatingIsoclines_ = false;
 
     // possible clean up after last GCF evaluation
-    if (evalProcess_ != nullptr) {
-        delete evalProcess_;
-        evalProcess_ = nullptr;
-    }
+    disposeEvalProcess();
 
     prepare();
 
@@ -1477,10 +1474,7 @@ void QInputVF::evaluateCurveTable()
     evaluatingIsoclines_ = false;
 
     // possible clean up after last Curve evaluation
-    if (evalProcess_ != nullptr) {
-        delete evalProcess_;
-        evalProcess_ = nullptr;
-    }
+    disposeEvalProcess();
 
     prepareCurve();
     filedotmpl = getPrepareCurveFileName();
@@ -1547,6 +1541,11 @@ void QInputVF::evaluateCurveTable()
             evalProcess_ = proc;
             evalFile_ = filedotmpl;
             evalFile2_ = "";
+            // Report back when the table has been written.  Without this the
+            // panel had no idea when Maple was done and simply enabled Plot
+            // straight away, so pressing it too quickly gave "Cannot read
+            // curve".
+            evaluatingCurve_ = true;
         }
     }
 }
@@ -1564,10 +1563,7 @@ void QInputVF::evaluateIsoclinesTable()
     evaluatingCurve_ = false;
     evaluatingIsoclines_ = false;
     // possible clean up after last Curve evaluation
-    if (evalProcess_ != nullptr) {
-        delete evalProcess_;
-        evalProcess_ = nullptr;
-    }
+    disposeEvalProcess();
 
     prepareIsoclines();
     filedotmpl = getPrepareIsoclinesFileName();
@@ -1677,6 +1673,49 @@ void QInputVF::catchProcessError(QProcess::ProcessError prerr)
             g_p4app->requestExit(1);
         }
     }
+}
+
+// -----------------------------------------------------------------------
+//                          DISPOSEEVALPROCESS
+// -----------------------------------------------------------------------
+//
+// Takes down evalProcess_ safely.
+//
+// This used to be a plain "delete evalProcess_".  ~QProcess() on a process
+// that is still running sends SIGKILL and then emits finished() from inside
+// the destructor; that arrives in finishEvaluation() and is logged as
+// "The process stopped abnormally (9 : Crash)", 9 being SIGKILL.  So pressing
+// Evaluate in the Curves panel while a plot was still stepping through the
+// five charts killed Maple mid-run, and the curve was never drawn.
+//
+// The process is parented to QInputVF, which lives for the whole session, so
+// merely dropping the pointer would pile up one QProcess per evaluation.  It
+// is shut down explicitly and then handed to deleteLater(), which frees it on
+// the next pass of the event loop -- safe even when we are called from one of
+// its own signals, and still owned by the parent if the loop never runs.
+
+void QInputVF::disposeEvalProcess(void)
+{
+    if (evalProcess_ == nullptr)
+        return;
+
+    QProcess *proc{evalProcess_};
+    evalProcess_ = nullptr;
+
+    // This run is being abandoned on purpose, so stop it reporting back into
+    // the evaluation machinery as though it had failed.
+    disconnect(proc, nullptr, g_p4app, nullptr);
+    disconnect(proc, nullptr, this, nullptr);
+
+    if (proc->state() != QProcess::NotRunning) {
+        proc->terminate();
+        if (!proc->waitForFinished(2000)) {
+            proc->kill();
+            proc->waitForFinished(1000);
+        }
+    }
+
+    proc->deleteLater();
 }
 
 // -----------------------------------------------------------------------

@@ -510,6 +510,17 @@ class QVFStudy : public QObject
     }
     void deleteOrbit(orbits *);
 
+    // curves and isoclines hold raw owning pointers and are kept by value in
+    // a std::vector, so erase()/clear()/pop_back() free nothing at all -- the
+    // term lists and the whole point list were leaked every time a curve was
+    // deleted.  Go through these instead of touching the vectors directly.
+    void freeCurve(curves &c);
+    void freeIsocline(isoclines &c);
+    void clearCurves(void);
+    void clearIsoclines(void);
+    void popLastCurve(void);
+    void popLastIsocline(void);
+
     // reading of the Maple/Reduce results
 
     bool readTables(QString basename);
