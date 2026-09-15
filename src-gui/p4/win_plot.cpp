@@ -82,7 +82,7 @@ QPlotWnd::QPlotWnd(QStartDlg *main) : QMainWindow()
     actRefresh_ = new QAction("&Refresh", this);
     connect(actRefresh_, &QAction::triggered, this, &QPlotWnd::onBtnRefresh);
 
-    actLegend_ = new QAction("&Legend", this);
+    actLegend_ = new QAction("Legen&d", this);
     connect(actLegend_, &QAction::triggered, this, &QPlotWnd::onBtnLegend);
 
     actPlotAllSeps_ = new QAction("Plot All Separa&trices", this);
@@ -147,20 +147,35 @@ QPlotWnd::QPlotWnd(QStartDlg *main) : QMainWindow()
     editMenu->addAction(actUndo);
     editMenu->addAction(actRedo);
 
+    QMenu *panelsMenu = menuBar()->addMenu("Pane&ls");
+    // Same order as the dock tabs, so the menu is a map of the panel strip.
+    panelsMenu->addAction(actOrbits_);
+    panelsMenu->addAction(actPlotSep_);
+    panelsMenu->addAction(actIntParams_);
+    panelsMenu->addAction(actLimitCycles_);
+    panelsMenu->addAction(actGCF_);
+    panelsMenu->addAction(actView_);
+    panelsMenu->addAction(actIsoclines_);
+    panelsMenu->addAction(actCurve_);
+
+    // Refresh, Legend and Plot All Separatrices go straight onto the menu bar
+    // instead of into a Plot menu.  They are the commands used repeatedly --
+    // Plot All Separatrices often several times in a row -- and inside a menu
+    // every single use costs two clicks, open then pick.  Their mnemonics
+    // (Alt+R, Alt+D, Alt+T) avoid the panel shortcuts and Pane&ls.
+    //
+    // macOS is the exception: its native menu bar holds menus only and drops
+    // bare actions, so there they keep a Plot menu.
+#ifdef Q_OS_MACOS
     QMenu *plotMenu = menuBar()->addMenu("&Plot");
     plotMenu->addAction(actRefresh_);
     plotMenu->addAction(actLegend_);
     plotMenu->addAction(actPlotAllSeps_);
-
-    QMenu *panelsMenu = menuBar()->addMenu("Pane&ls");
-    panelsMenu->addAction(actOrbits_);
-    panelsMenu->addAction(actPlotSep_);
-    panelsMenu->addAction(actGCF_);
-    panelsMenu->addAction(actCurve_);
-    panelsMenu->addAction(actIsoclines_);
-    panelsMenu->addAction(actLimitCycles_);
-    panelsMenu->addAction(actIntParams_);
-    panelsMenu->addAction(actView_);
+#else
+    menuBar()->addAction(actRefresh_);
+    menuBar()->addAction(actLegend_);
+    menuBar()->addAction(actPlotAllSeps_);
+#endif
 
     connect(g_ThisVF, &QInputVF::saveSignal, this, &QPlotWnd::onSaveSignal);
     connect(g_ThisVF, &QInputVF::loadSignal, this, &QPlotWnd::onLoadSignal);
@@ -216,14 +231,19 @@ QPlotWnd::QPlotWnd(QStartDlg *main) : QMainWindow()
         tabs->addTab(w, label);
     };
     controlTabs_ = new QTabWidget(this);
-    makeTab(orbitsWindow_,    controlTabs_, "Orbits");
-    makeTab(sepWindow_,       controlTabs_, "Separatrices");
-    makeTab(gcfWindow_,       controlTabs_, "GCF");
-    makeTab(curveWindow_,     controlTabs_, "Curves");
-    makeTab(isoclinesWindow_, controlTabs_, "Isoclines");
-    makeTab(lcWindow_,        controlTabs_, "Limit Cycles");
-    makeTab(intParamsWindow_, controlTabs_, "Int. Params");
+    // Ordered by how often they are reached, not by theme: the dock is not
+    // wide enough for all eight tabs at once, so the ones needed on almost
+    // every system come first and the last ones are the occasional ones.
+    // Integration Parameters in particular is wanted whenever a system is
+    // stiff or unstable, and used to sit next to last.
+    makeTab(orbitsWindow_,     controlTabs_, "Orbits");
+    makeTab(sepWindow_,        controlTabs_, "Separatrices");
+    makeTab(intParamsWindow_,  controlTabs_, "Int. Params");
+    makeTab(lcWindow_,         controlTabs_, "Limit Cycles");
+    makeTab(gcfWindow_,        controlTabs_, "GCF");
     makeTab(viewParamsWindow_, controlTabs_, "View");
+    makeTab(isoclinesWindow_,  controlTabs_, "Isoclines");
+    makeTab(curveWindow_,      controlTabs_, "Curves");
 
     controlDock_ = new QDockWidget("Controls", this);
     controlDock_->setObjectName("ControlDock");
