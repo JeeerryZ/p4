@@ -20,6 +20,7 @@
 #include "win_limitcycles.h"
 
 #include "custom.h"
+#include "file_tab.h"
 #include "main.h"
 #include "math_limitcycles.h"
 #include "p4application.h"
@@ -243,6 +244,14 @@ void QLimitCyclesDlg::onbtn_start(void)
     selected_grid_ = buf.toDouble();
 
     selected_numpoints_ = spin_numpoints_->value();
+    // The search reads g_VFResults.config_lc_numpoints_, which was only ever
+    // set to DEFAULT_LCPOINTS at start-up: selected_numpoints_ was stored and
+    // never used, so the "Number of points" field did nothing at all and every
+    // orbit was cut off after 2000 integration steps.  On a system whose
+    // return map needs more than that the forward orbit never reached the
+    // section again, so no limit cycle could be detected and raising the value
+    // did not help.
+    g_VFResults.config_lc_numpoints_ = selected_numpoints_;
 
     d = (selected_x0_ - selected_x1_) * (selected_x0_ - selected_x1_);
     d += (selected_y0_ - selected_y1_) * (selected_y0_ - selected_y1_);

@@ -30,14 +30,51 @@
 
 // static functions
 
-static bool less(double x0, double y0, double x1, double y1)
-{
-    if (x0 < x1)
-        return (1);
-    if ((x0 == x1) && (y0 < y1))
-        return (1);
+// Order two points by where they lie along the transverse section.
+//
+// This used to be earlierOnSection, which compares (x, y) lexicographically --
+// x first, and y only when the two x values are exactly equal.  On a vertical
+// section every point shares the same x, but a return point is only brought
+// onto the section by bisection to within 1e-8, so its x carries a small
+// residual of either sign.  The x values are therefore never exactly equal,
+// the y comparison is never reached, and the ordering that drives the entire
+// search degenerates into noise: on the natural section of a Lienard system,
+// the y axis, no limit cycle could ever be found.
+//
+// Projecting onto the section direction orders the points by the only
+// parameter that means anything here, and behaves identically for a section of
+// any orientation.
 
-    return (0);
+static double s_LCoriginX, s_LCoriginY;   // first endpoint of the section
+static double s_LCdirX, s_LCdirY;         // unit vector along it
+
+static double sectionParam(double *p)
+{
+    double r[2];
+
+    MATHFUNC(sphere_to_R2)(p[0], p[1], p[2], r);
+    return (r[0] - s_LCoriginX) * s_LCdirX + (r[1] - s_LCoriginY) * s_LCdirY;
+}
+
+static bool earlierOnSection(double *p, double *q)
+{
+    return sectionParam(p) < sectionParam(q);
+}
+
+static double sectionParamR2(double x, double y)
+{
+    return (x - s_LCoriginX) * s_LCdirX + (y - s_LCoriginY) * s_LCdirY;
+}
+
+// The plane-coordinate counterpart.  It replaces a lexicographic (x, y)
+// comparison that had exactly the same defect as less2: on a vertical section
+// every x is identical, so the ordering fell through to a floating-point
+// residual.  The loop that advances along the section compares against a
+// returned point, whose x carries a 1e-9 residual, so once the step in x is
+// genuinely zero that loop could never terminate at all.
+static bool earlierOnSectionR2(double ax, double ay, double bx, double by)
+{
+    return sectionParamR2(ax, ay) < sectionParamR2(bx, by);
 }
 
 static bool eval_orbit(double qp[3], double a, double b, double c, double pp[3],
@@ -143,9 +180,32 @@ void searchLimitCycle(QWinSphere *spherewnd, double x0, double y0, double x1,
         y1 = z;
     }
 
-    z = atan2(y1 - y0, x1 - x0);
-    h1 = grid * cos(z);
-    h2 = grid * sin(z);
+    // The step along the section is taken straight from the endpoints rather
+    // than from cos/sin of the angle.  cos(atan2(dy, 0)) is 6.1e-17, not 0, so
+    // a vertical section picked up a phantom step in x -- and the scan below
+    // ends on a lexicographic (x, y) comparison that looks at x first.  On a
+    // section lying on the y axis that phantom step pushed x0 past x1 on the
+    // very first iteration, so the search gave up after a single point without
+    // reporting anything.  It bit any vertical section with |x| smaller than
+    // about the grid size, which is exactly where the natural section of a
+    // Lienard system sits.
+    double dx{x1 - x0};
+    double dy{y1 - y0};
+    double seclen{std::sqrt(dx * dx + dy * dy)};
+
+    if (seclen == 0.0)
+        return; // degenerate section: the two endpoints coincide
+
+    z = atan2(dy, dx);
+    h1 = grid * dx / seclen;
+    h2 = grid * dy / seclen;
+
+    // Reference frame for earlierOnSection(); x0/y0 still hold the first
+    // endpoint here, the scan below advances them.
+    s_LCoriginX = x0;
+    s_LCoriginY = y0;
+    s_LCdirX = dx / seclen;
+    s_LCdirY = dy / seclen;
     if ((z <= PI_DIV4) && (z >= -PI_DIV4)) {
         a = (y1 - y0) / (x1 - x0);
         b = -1.0;
@@ -157,7 +217,6 @@ void searchLimitCycle(QWinSphere *spherewnd, double x0, double y0, double x1,
     }
 
     // transverse section is located on the line a*X+b*Y+c*Z=0
-
     okf1 = 0;
     okb1 = 0;
 
@@ -181,26 +240,26 @@ void searchLimitCycle(QWinSphere *spherewnd, double x0, double y0, double x1,
                 okf1 = 0;
             else {
                 okf1 = eval_orbit(p1, a, b, c, pf1, 1);
-                if (okf1 && MATHFUNC(less2)(p1, pf1) &&
-                    MATHFUNC(less2)(pf1, p2))
+                if (okf1 && earlierOnSection(p1, pf1) &&
+                    earlierOnSection(pf1, p2))
                     break;
             }
             if (okb1)
                 okb1 = 0;
             else {
                 okb1 = eval_orbit(p1, a, b, c, pb1, -1);
-                if (okb1 && MATHFUNC(less2)(p1, pb1) &&
-                    MATHFUNC(less2)(pb1, p2))
+                if (okb1 && earlierOnSection(p1, pb1) &&
+                    earlierOnSection(pb1, p2))
                     break;
             }
-            if (okf1 && okb1 && MATHFUNC(less2)(pf1, p1) &&
-                MATHFUNC(less2)(p2, pb1)) {
+            if (okf1 && okb1 && earlierOnSection(pf1, p1) &&
+                earlierOnSection(p2, pb1)) {
                 okf1 = 0;
                 okb1 = 0;
                 break;
             }
-            if (okf1 && okb1 && MATHFUNC(less2)(p2, pf1) &&
-                MATHFUNC(less2)(pb1, p1)) {
+            if (okf1 && okb1 && earlierOnSection(p2, pf1) &&
+                earlierOnSection(pb1, p1)) {
                 okf1 = 0;
                 okb1 = 0;
                 break;
@@ -209,7 +268,7 @@ void searchLimitCycle(QWinSphere *spherewnd, double x0, double y0, double x1,
             x0 += h1;
             y0 += h2;
 
-            if (less(x1, y1, x0, y0)) {
+            if (earlierOnSectionR2(x1, y1, x0, y0)) {
                 okf1 = 0;
                 okb1 = 0;
                 break;
@@ -235,16 +294,16 @@ void searchLimitCycle(QWinSphere *spherewnd, double x0, double y0, double x1,
                     while (1) {
                         x = x + h1;
                         y = y + h2;
-                        if (less(rf1[0], rf1[1], x, y))
+                        if (earlierOnSectionR2(rf1[0], rf1[1], x, y))
                             break;
                     }
-                    if (less(x1, y1, x, y))
+                    if (earlierOnSectionR2(x1, y1, x, y))
                         break;
                     MATHFUNC(R2_to_sphere)(x, y, p3);
                     okf2 = eval_orbit(p3, a, b, c, pf2, 1);
                     if (okf2) {
-                        if (MATHFUNC(less2)(pf2, p3) &&
-                            MATHFUNC(less2)(p1, pf2)) {
+                        if (earlierOnSection(pf2, p3) &&
+                            earlierOnSection(p1, pf2)) {
                             MATHFUNC(sphere_to_R2)(pf2[0], pf2[1], pf2[2], rf2);
                             spherewnd->prepareDrawing();
                             drawLimitCycle(spherewnd, (rf1[0] + rf2[0]) / 2,
@@ -258,7 +317,7 @@ void searchLimitCycle(QWinSphere *spherewnd, double x0, double y0, double x1,
                             y0 = y;
                             break;
                         }
-                        if (MATHFUNC(less2)(pf2, p2)) {
+                        if (earlierOnSection(pf2, p2)) {
                             p1[0] = p3[0];
                             p1[1] = p3[1];
                             p1[2] = p3[2];
@@ -279,16 +338,16 @@ void searchLimitCycle(QWinSphere *spherewnd, double x0, double y0, double x1,
                     while (1) {
                         x = x + h1;
                         y = y + h2;
-                        if (less(rb1[0], rb1[1], x, y))
+                        if (earlierOnSectionR2(rb1[0], rb1[1], x, y))
                             break;
                     }
-                    if (less(x1, y1, x, y))
+                    if (earlierOnSectionR2(x1, y1, x, y))
                         break;
                     MATHFUNC(R2_to_sphere)(x, y, p3);
                     okb2 = eval_orbit(p3, a, b, c, pb2, -1);
                     if (okb2) {
-                        if (MATHFUNC(less2)(pb2, p3) &&
-                            MATHFUNC(less2)(p1, pb2)) {
+                        if (earlierOnSection(pb2, p3) &&
+                            earlierOnSection(p1, pb2)) {
                             MATHFUNC(sphere_to_R2)(pb2[0], pb2[1], pb2[2], rb2);
                             spherewnd->prepareDrawing();
                             drawLimitCycle(spherewnd, (rb1[0] + rb2[0]) / 2,
@@ -302,7 +361,7 @@ void searchLimitCycle(QWinSphere *spherewnd, double x0, double y0, double x1,
                             y0 = y;
                             break;
                         }
-                        if (MATHFUNC(less2)(pb2, p2)) {
+                        if (earlierOnSection(pb2, p2)) {
                             p1[0] = p3[0];
                             p1[1] = p3[1];
                             p1[2] = p3[2];
