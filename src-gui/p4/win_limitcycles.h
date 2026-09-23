@@ -40,8 +40,6 @@ class QLimitCyclesDlg : public QWidget
     QLimitCyclesDlg(QPlotWnd *, QWinSphere *);
     void reset(void);
     void setSection(double, double, double, double);
-    void showEvent(QShowEvent *);
-    void hideEvent(QHideEvent *);
 
   private:
     QWinSphere *mainSphere_;

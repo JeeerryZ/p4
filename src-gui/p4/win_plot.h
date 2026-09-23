@@ -44,7 +44,7 @@ class QOrbitsDlg;      // in win_orbits.h
 class QLimitCyclesDlg; // in win_limitcycles.h
 class QZoomWnd;        // in win_zoom.h
 class QDockWidget;
-class QTabWidget;
+class QToolBox;
 
 class QPlotWnd : public QMainWindow
 {
@@ -87,7 +87,11 @@ class QPlotWnd : public QMainWindow
     QLabel *coordLabel_;
 
     QDockWidget *controlDock_;
-    QTabWidget *controlTabs_;
+    QToolBox *controlPanels_;
+
+    // Selects / reports the visible stacked panel.
+    void showPanel(QWidget *panel);
+    QWidget *currentPanelWidget(void) const;
 
     int numZooms_;
     int lastZoomIdentifier_;

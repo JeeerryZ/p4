@@ -231,9 +231,11 @@ void QLimitCyclesDlg::onbtn_start(void)
         QMessageBox::critical(
             this, "P4",
             "Please enter setpoint coordinates for the transverse section.\n"
-            "You can also click on the poincare sphere with the left mouse "
-            "button\n"
-            "while the limit cycle window is opened.\n");
+            "You can also set it on the Poincare sphere with the left mouse "
+            "button:\n"
+            "press at one end of the section and release at the other.\n"
+            "A single click cannot define a section, which needs two "
+            "endpoints.\n");
         return;
     }
 
@@ -336,18 +338,6 @@ void QLimitCyclesDlg::reset(void)
         btn_delall_->setEnabled(true);
         btn_dellast_->setEnabled(true);
     }
-}
-
-void QLimitCyclesDlg::showEvent(QShowEvent *se)
-{
-    QWidget::showEvent(se);
-    g_LCWindowIsUp = true;
-}
-
-void QLimitCyclesDlg::hideEvent(QHideEvent *he)
-{
-    QWidget::hideEvent(he);
-    g_LCWindowIsUp = false;
 }
 
 void QLimitCyclesDlg::onbtn_delall(void)

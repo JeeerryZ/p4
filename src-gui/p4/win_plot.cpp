@@ -43,7 +43,8 @@
 #include <QResizeEvent>
 #include <QScreen>
 #include <QSettings>
-#include <QTabWidget>
+#include <QScrollArea>
+#include <QToolBox>
 #include <QTimer>
 
 QPlotWnd::QPlotWnd(QStartDlg *main) : QMainWindow()
@@ -79,6 +80,14 @@ QPlotWnd::QPlotWnd(QStartDlg *main) : QMainWindow()
     actClose_->setShortcut(QKeySequence::Close);
     connect(actClose_, &QAction::triggered, this, &QPlotWnd::onBtnClose);
 
+    // The three plot commands live in the Plot menu, and carry real shortcuts
+    // so that repeated use -- Plot All Separatrices is often wanted several
+    // times in a row -- costs one keystroke rather than opening the menu each
+    // time.  A menu draws the shortcut in its own column, so it is
+    // discoverable without putting the key in the label.  The "&" mnemonics
+    // are safe here: inside a menu they only apply while it is open, unlike
+    // a mnemonic on a bare menu-bar action, which would register globally and
+    // clash with the shortcut.
     actRefresh_ = new QAction("&Refresh", this);
     connect(actRefresh_, &QAction::triggered, this, &QPlotWnd::onBtnRefresh);
 
@@ -225,38 +234,68 @@ QPlotWnd::QPlotWnd(QStartDlg *main) : QMainWindow()
         sphere_->update();
     });
 
-    // Dock panel — embed all plot-control dialogs into a tabbed side panel
-    auto makeTab = [](QWidget *w, QTabWidget *tabs, const QString &label) {
+    // Dock panel -- all eight plot-control dialogs stacked in the side panel.
+    //
+    // A QToolBox rather than a QTabWidget: eight tabs never fit across a dock
+    // narrow enough to leave room for the portrait, so the tab bar fell back
+    // to its two scroll arrows, which are small and awkward to hit -- badly so
+    // on macOS.  Stacked headers are always all visible, need no scrolling,
+    // and unlike vertical tabs they are not rotated (Qt turns West/East tab
+    // labels on their side, which would make eight of them taller than the
+    // dock and bring the arrows straight back).
+    auto addPanel = [](QWidget *w, QToolBox *box, const QString &label) {
         w->setWindowFlags(Qt::Widget);
-        tabs->addTab(w, label);
+        // The open panel gets only the height the eight headers leave over,
+        // which is not enough for the taller ones -- Integration Parameters
+        // was cut off mid-way through its fields -- and a QToolBox does not
+        // scroll its pages.  Each one goes in a scroll area so no control can
+        // end up unreachable.
+        box->addItem(w, label);
     };
-    controlTabs_ = new QTabWidget(this);
-    // Ordered by how often they are reached, not by theme: the dock is not
-    // wide enough for all eight tabs at once, so the ones needed on almost
-    // every system come first and the last ones are the occasional ones.
-    // Integration Parameters in particular is wanted whenever a system is
-    // stiff or unstable, and used to sit next to last.
-    makeTab(orbitsWindow_,     controlTabs_, "Orbits");
-    makeTab(sepWindow_,        controlTabs_, "Separatrices");
-    makeTab(intParamsWindow_,  controlTabs_, "Int. Params");
-    makeTab(lcWindow_,         controlTabs_, "Limit Cycles");
-    makeTab(gcfWindow_,        controlTabs_, "GCF");
-    makeTab(viewParamsWindow_, controlTabs_, "View");
-    makeTab(isoclinesWindow_,  controlTabs_, "Isoclines");
-    makeTab(curveWindow_,      controlTabs_, "Curves");
+    controlPanels_ = new QToolBox(this);
+    // Ordered by how often they are reached, not by theme: the ones needed on
+    // almost every system come first.  Integration Parameters in particular is
+    // wanted whenever a system is stiff or unstable, and used to sit next to
+    // last.
+    addPanel(orbitsWindow_,     controlPanels_, "Orbits");
+    addPanel(sepWindow_,        controlPanels_, "Separatrices");
+    addPanel(intParamsWindow_,  controlPanels_, "Integration Parameters");
+    addPanel(lcWindow_,         controlPanels_, "Limit Cycles");
+    addPanel(gcfWindow_,        controlPanels_, "GCF");
+    addPanel(viewParamsWindow_, controlPanels_, "View");
+    addPanel(isoclinesWindow_,  controlPanels_, "Isoclines");
+    addPanel(curveWindow_,      controlPanels_, "Curves");
 
     controlDock_ = new QDockWidget("Controls", this);
     controlDock_->setObjectName("ControlDock");
     controlDock_->setAllowedAreas(Qt::RightDockWidgetArea | Qt::LeftDockWidgetArea);
     controlDock_->setFeatures(QDockWidget::DockWidgetClosable |
                                QDockWidget::DockWidgetMovable);
-    controlDock_->setWidget(controlTabs_);
-    // Wider than before so all eight tabs are readable without scroll buttons.
+    // The eight headers take about half the dock's height, which would leave
+    // a tall panel like Integration Parameters with too little room.  One
+    // scroll area around the whole stack -- rather than one per panel -- lets
+    // the open panel take its full natural height and scrolls the headers out
+    // of the way instead of squeezing the controls.
+    auto *panelScroll = new QScrollArea(controlDock_);
+    panelScroll->setWidgetResizable(true);
+    panelScroll->setFrameShape(QFrame::NoFrame);
+    panelScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    panelScroll->setWidget(controlPanels_);
+
+    controlDock_->setWidget(panelScroll);
+    // Width is set by the panels themselves now, not by a row of tab labels.
     controlDock_->setMinimumWidth(300);
     controlDock_->setMaximumWidth(480);
-    // Keep the scroll buttons: even at this width the eight tabs do not all
-    // fit, and without them the last one cannot be reached by clicking.
-    controlTabs_->setElideMode(Qt::ElideNone);
+    // g_LCWindowIsUp tells QWinSphere whether a drag across the disc means
+    // "transverse section" or "zoom".  It used to be maintained by
+    // QLimitCyclesDlg's show/hide events, which depended on the dialog being
+    // the page the container shows and hides directly -- no longer true now
+    // that each page is a scroll area.  Derive it from the container instead,
+    // which is the thing that actually knows.
+    connect(controlPanels_, &QToolBox::currentChanged, this, [this](int) {
+        g_LCWindowIsUp = (currentPanelWidget() == lcWindow_);
+    });
+
     addDockWidget(Qt::RightDockWidgetArea, controlDock_);
 
     sphere_->show();
@@ -428,6 +467,24 @@ bool QPlotWnd::close(void)
     return QMainWindow::close();
 }
 
+// -----------------------------------------------------------------------
+//                      SHOWPANEL / CURRENTPANELWIDGET
+// -----------------------------------------------------------------------
+//
+// Trivial now that the dialogs are the QToolBox pages again, but kept as the
+// single place that decides what "the visible panel" means -- g_LCWindowIsUp
+// is derived from it.
+
+QWidget *QPlotWnd::currentPanelWidget(void) const
+{
+    return controlPanels_->currentWidget();
+}
+
+void QPlotWnd::showPanel(QWidget *panel)
+{
+    controlPanels_->setCurrentWidget(panel);
+}
+
 void QPlotWnd::onBtnRefresh(void)
 {
     getDlgData();
@@ -446,44 +503,44 @@ void QPlotWnd::onBtnLegend(void)
 void QPlotWnd::onBtnOrbits(void)
 {
     controlDock_->show();
-    controlTabs_->setCurrentWidget(orbitsWindow_);
+    showPanel(orbitsWindow_);
 }
 
 void QPlotWnd::onBtnIntParams(void)
 {
     controlDock_->show();
-    controlTabs_->setCurrentWidget(intParamsWindow_);
+    showPanel(intParamsWindow_);
 }
 
 void QPlotWnd::onBtnView(void)
 {
     controlDock_->show();
-    controlTabs_->setCurrentWidget(viewParamsWindow_);
+    showPanel(viewParamsWindow_);
 }
 
 void QPlotWnd::onBtnGCF(void)
 {
     controlDock_->show();
-    controlTabs_->setCurrentWidget(gcfWindow_);
+    showPanel(gcfWindow_);
 }
 
 void QPlotWnd::onBtnCurve(void)
 {
     controlDock_->show();
-    controlTabs_->setCurrentWidget(curveWindow_);
+    showPanel(curveWindow_);
 }
 
 void QPlotWnd::onBtnIsoclines(void)
 {
     controlDock_->show();
-    controlTabs_->setCurrentWidget(isoclinesWindow_);
+    showPanel(isoclinesWindow_);
 }
 
 void QPlotWnd::onBtnPlotSep(void)
 {
     getDlgData();
     controlDock_->show();
-    controlTabs_->setCurrentWidget(sepWindow_);
+    showPanel(sepWindow_);
 }
 
 void QPlotWnd::onBtnPlotAllSeps(void)
@@ -498,7 +555,7 @@ void QPlotWnd::onBtnPlotAllSeps(void)
 void QPlotWnd::onBtnLimitCycles(void)
 {
     controlDock_->show();
-    controlTabs_->setCurrentWidget(lcWindow_);
+    showPanel(lcWindow_);
 }
 
 void QPlotWnd::onBtnPrint(void)
@@ -654,7 +711,7 @@ void QPlotWnd::customEvent(QEvent *_e)
 
             orbitsWindow_->setInitialPoint(ucoord[0], ucoord[1]);
             controlDock_->show();
-            controlTabs_->setCurrentWidget(orbitsWindow_);
+            showPanel(orbitsWindow_);
         }
         return;
     }
@@ -675,9 +732,24 @@ void QPlotWnd::customEvent(QEvent *_e)
         MATHFUNC(sphere_to_R2)(pcoord[0], pcoord[1], pcoord[2], ucoord1);
 
         if (x0 == x1 && y0 == y1) {
+            // A transverse section needs two endpoints, so a plain click
+            // cannot define one.  Do not switch to Orbits while the Limit
+            // Cycles panel is the active one: changing tab hides that panel,
+            // its hideEvent clears g_LCWindowIsUp, and QWinSphere then stops
+            // treating a drag as a section at all -- so one stray click used
+            // to disable section selection until the user found their way
+            // back to the tab by hand.
+            if (g_LCWindowIsUp) {
+                statusBar()->showMessage(
+                    "To set the transverse section, press the left button at "
+                    "one end and release it at the other.",
+                    6000);
+                return;
+            }
+
             orbitsWindow_->setInitialPoint(ucoord0[0], ucoord0[1]);
             controlDock_->show();
-            controlTabs_->setCurrentWidget(orbitsWindow_);
+            showPanel(orbitsWindow_);
             return;
         }
 
@@ -685,7 +757,7 @@ void QPlotWnd::customEvent(QEvent *_e)
 
         lcWindow_->setSection(ucoord0[0], ucoord0[1], ucoord1[0], ucoord1[1]);
         controlDock_->show();
-        controlTabs_->setCurrentWidget(lcWindow_);
+        showPanel(lcWindow_);
         return;
     }
 
@@ -695,7 +767,7 @@ void QPlotWnd::customEvent(QEvent *_e)
         delete oet;
         oet = nullptr;
         controlDock_->show();
-        controlTabs_->setCurrentWidget(sepWindow_);
+        showPanel(sepWindow_);
         return;
     }
 
