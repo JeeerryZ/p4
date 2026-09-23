@@ -89,12 +89,15 @@ QPlotWnd::QPlotWnd(QStartDlg *main) : QMainWindow()
     // a mnemonic on a bare menu-bar action, which would register globally and
     // clash with the shortcut.
     actRefresh_ = new QAction("&Refresh", this);
+    actRefresh_->setShortcut(Qt::ALT | Qt::Key_R);
     connect(actRefresh_, &QAction::triggered, this, &QPlotWnd::onBtnRefresh);
 
     actLegend_ = new QAction("Legen&d", this);
+    actLegend_->setShortcut(Qt::ALT | Qt::Key_D);
     connect(actLegend_, &QAction::triggered, this, &QPlotWnd::onBtnLegend);
 
     actPlotAllSeps_ = new QAction("Plot All Separa&trices", this);
+    actPlotAllSeps_->setShortcut(Qt::ALT | Qt::Key_T);
     connect(actPlotAllSeps_, &QAction::triggered, this,
             &QPlotWnd::onBtnPlotAllSeps);
 
@@ -131,7 +134,10 @@ QPlotWnd::QPlotWnd(QStartDlg *main) : QMainWindow()
     connect(actLimitCycles_, &QAction::triggered, this,
             &QPlotWnd::onBtnLimitCycles);
 
-    actIsoclines_ = new QAction("Isoclines", this);
+    // Isoclines was the only panel without one; Alt+I already belongs to
+    // Integration Parameters, so the mnemonic falls on the N.
+    actIsoclines_ = new QAction("Isocli&nes", this);
+    actIsoclines_->setShortcut(Qt::ALT | Qt::Key_N);
     connect(actIsoclines_, &QAction::triggered, this,
             &QPlotWnd::onBtnIsoclines);
 
@@ -156,6 +162,11 @@ QPlotWnd::QPlotWnd(QStartDlg *main) : QMainWindow()
     editMenu->addAction(actUndo);
     editMenu->addAction(actRedo);
 
+    QMenu *plotMenu = menuBar()->addMenu("&Plot");
+    plotMenu->addAction(actRefresh_);
+    plotMenu->addAction(actLegend_);
+    plotMenu->addAction(actPlotAllSeps_);
+
     QMenu *panelsMenu = menuBar()->addMenu("Pane&ls");
     // Same order as the dock tabs, so the menu is a map of the panel strip.
     panelsMenu->addAction(actOrbits_);
@@ -167,24 +178,6 @@ QPlotWnd::QPlotWnd(QStartDlg *main) : QMainWindow()
     panelsMenu->addAction(actIsoclines_);
     panelsMenu->addAction(actCurve_);
 
-    // Refresh, Legend and Plot All Separatrices go straight onto the menu bar
-    // instead of into a Plot menu.  They are the commands used repeatedly --
-    // Plot All Separatrices often several times in a row -- and inside a menu
-    // every single use costs two clicks, open then pick.  Their mnemonics
-    // (Alt+R, Alt+D, Alt+T) avoid the panel shortcuts and Pane&ls.
-    //
-    // macOS is the exception: its native menu bar holds menus only and drops
-    // bare actions, so there they keep a Plot menu.
-#ifdef Q_OS_MACOS
-    QMenu *plotMenu = menuBar()->addMenu("&Plot");
-    plotMenu->addAction(actRefresh_);
-    plotMenu->addAction(actLegend_);
-    plotMenu->addAction(actPlotAllSeps_);
-#else
-    menuBar()->addAction(actRefresh_);
-    menuBar()->addAction(actLegend_);
-    menuBar()->addAction(actPlotAllSeps_);
-#endif
 
     connect(g_ThisVF, &QInputVF::saveSignal, this, &QPlotWnd::onSaveSignal);
     connect(g_ThisVF, &QInputVF::loadSignal, this, &QPlotWnd::onLoadSignal);
