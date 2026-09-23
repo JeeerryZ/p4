@@ -346,12 +346,15 @@ int find_critical_point(QWinSphere *spherewnd, double x, double y)
                 break;
             }
             if (g_VFResults.plweights_ == false) {
-                sx = QString("X= %f").arg((pcoord[0]));
-                sy = QString("Y= %f").arg((pcoord[1]));
+                // asprintf, not arg(): arg() only substitutes %1..%99 place
+                // markers, so "%f" was left in the string and the
+                // Separatrices panel showed a literal "X= %f".
+                sx = QString::asprintf("X= %f", pcoord[0]);
+                sy = QString::asprintf("Y= %f", pcoord[1]);
                 sz = QString("Z= 0");
             } else {
-                sx = QString("r= %f").arg((pcoord[1]));
-                sy = QString("theta= %f").arg((pcoord[2]));
+                sx = QString::asprintf("r= %f", pcoord[1]);
+                sy = QString::asprintf("theta= %f", pcoord[2]);
                 sz = QString("");
             }
         }
