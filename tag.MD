@@ -1,64 +1,84 @@
-# P4 7.3.2
+# P4 7.4.0
 
-*September 2026*
+*November 2026*
 
-A repair release for the **Curves** and **Isoclines** panels. Plotting an
-algebraic curve could be interrupted in a way that left nothing drawn and no
-useful explanation, and deleting a curve leaked everything it had allocated.
+> **A late release.** Everything below was finished in September, a few days
+> after 7.3.2, but this release was never published. I only noticed today,
+> while investigating another problem, so these fixes reach you two months
+> late. Sorry for the delay.
+
+The **Limit Cycles** search works again, and the plot window's controls have
+been reorganised so that every panel and every plot command can be reached
+without hunting for it.
 
 ---
 
 ## Fixed
 
-### Plotting a curve could destroy itself
+### The limit cycle search could never find anything
 
-A curve is not computed in one go. P4 runs the symbolic manipulator **five
-times**, once for each chart of the compactification — the finite plane and
-the four charts covering infinity — and assembles the result.
+Three independent defects were each enough on their own to stop **Limit
+Cycles** from ever reporting a cycle.
 
-While that sequence was running the panel offered no sign of activity: `Plot`
-was greyed out and `Evaluate` was the only button still live. Pressing it
-started a new preparation, and the first thing that did was destroy the
-process object belonging to the run still in progress. Destroying a running
-process sends it an unconditional kill, so the symbolic manipulator was
-terminated in the middle of a chart. The sequence never completed, so the
-curve was never drawn, and the log recorded it as an abnormal termination —
-which made it look as though the symbolic manipulator itself had failed.
+- **"Number of points" was ignored.** Whatever value was entered, every orbit
+  was cut off after 2000 integration steps. On a system whose return map needs
+  more than that, the orbit never got back to the transverse section, so no
+  cycle could be detected, and raising the value did not help. A degree-5
+  Liénard system needs about 32000 steps. The field is now used.
+- **A vertical section ended the search immediately.** A rounding error put a
+  tiny horizontal step into a section lying exactly on the y axis. That pushed
+  the search past the end of the section on its first step, so it stopped after
+  one sample without any message.
+- **Points along the section were ordered incorrectly.** The points were sorted
+  by their x coordinate first. On a vertical section every point has almost the
+  same x, so the ordering was effectively random. They are now ordered by their
+  position along the section, which works the same at any orientation.
 
-`Evaluate` is now held down for the duration of the sequence and released when
-it ends. Taking a process down, wherever it happens, now shuts it down in an
-orderly way instead of destroying it where it stands.
+The y axis is the natural transverse section of a Liénard system, which is why
+this went unnoticed for so long.
 
-### Nothing appeared until the very end
+### A stray click disabled section selection
 
-The assembled curve was drawn only after all five charts had been computed.
-On a curve of any size that is several seconds during which the window is
-completely unchanged — long enough to conclude that the program has stopped
-responding.
+While the Limit Cycles panel is open, dragging across the disc selects a
+transverse section. A single click cannot define a section, so it was handed
+to the Orbits panel instead. Switching to Orbits closed Limit Cycles, and from
+then on a drag no longer selected anything until you went back to the panel
+yourself. A click now leaves the panel open, and the status bar explains the
+gesture: press at one end of the section and release at the other.
 
-Each chart is now drawn as soon as its points have been read, so the curve
-builds up in front of you, and the status bar says which chart is being
-computed:
+### Coordinates shown as "%f"
 
-```
-Computing curve: chart 3 of 5...
-```
+Selecting a degenerate singular point in one of the charts at infinity
+(U1, V1, U2, V2) showed `X= %f` and `Y= %f` in the Separatrices panel
+instead of the actual coordinates.
 
-### "Cannot read curve"
+---
 
-`Plot` became available the instant `Evaluate` was pressed, before the
-symbolic manipulator had written anything. Pressing it quickly enough gave
-*"Cannot read curve. Please check the input field!"*, which points at the
-entered formula even though the formula was fine. `Plot` now waits until the
-curve has genuinely been prepared.
+## Changed
 
-### Deleting a curve leaked it
+### Stacked control panels
 
-Each curve keeps the polynomial in all five charts plus the full list of
-plotted points. **Delete Last Curve** and **Delete All Curves** dropped the
-curve from the list without releasing any of that, so it stayed in memory
-until the program was closed. The same applied to isoclines. Both are now
-released properly.
+The eight control panels of the plot window sat in a row of tabs that never fit
+in a side panel narrow enough to leave room for the portrait, so they collapsed
+into two small scroll arrows. The panels are now stacked vertically: all eight
+titles are always visible, one panel is open at a time, and a tall panel such
+as **Integration Parameters** is shown in full instead of being cut off part
+way down. The titles are no longer abbreviated.
+
+### A Plot menu with shortcuts
+
+**Refresh**, **Legend** and **Plot All Separatrices** live in a **Plot** menu,
+each with its own shortcut:
+
+| Command | Shortcut |
+|---|---|
+| Refresh | `Alt+R` |
+| Legend | `Alt+D` |
+| Plot All Separatrices | `Alt+T` |
+
+Plot All Separatrices is often pressed several times in a row, and now takes a
+single keystroke. Isoclines was the only panel without a shortcut and now has
+`Alt+N`, so all eight panels can be opened from the keyboard.
 
 ---
 
