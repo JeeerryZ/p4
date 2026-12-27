@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-14    # Apple Silicon (ARM64), native build
+          - runner: macos-15    # Apple Silicon (ARM64), native build
             arch: arm64
             brew_prefix: /opt/homebrew
             arch_prefix: ""
