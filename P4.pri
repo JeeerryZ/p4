@@ -88,7 +88,9 @@ win32 {
     }
     !isEmpty(GMP_PREFIX) {
         GMP_LIBS        = -L$$GMP_PREFIX/lib -lgmp
-        GMP_MPFR_LIBS   = -L$$GMP_PREFIX/lib -lgmp -lmpfr
+        # static: the Qt MinGW toolchain ships libmpfr.dll.a but no DLL, so
+        # lyapunov_mpf.exe could not start.  -lmpfr goes before -lgmp.
+        GMP_MPFR_LIBS   = -L$$GMP_PREFIX/lib -Wl,-Bstatic -lmpfr -lgmp -Wl,-Bdynamic
         GMP_INCLUDEPATH = $$GMP_PREFIX/include
     }
 }
