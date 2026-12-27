@@ -216,7 +216,7 @@ bool QInputVF::load(void)
         x0_ = DEFAULTX0;
         y0_ = DEFAULTY0;
         if (fscanf(fp, "%d\n", &p_) != 1 || fscanf(fp, "%d\n", &q_) != 1 ||
-            p_ < 1 || q_ < 1) {
+            p_ < 1 || q_ < 1 || p_ > MAXWEIGHT || q_ > MAXWEIGHT) {
             fclose(fp);
             return false;
         }
@@ -301,10 +301,13 @@ bool QInputVF::load(void)
 bool QInputVF::checkExpressions(const QString &extra)
 {
     QString problem;
-    const auto check = [&problem](const QString &what, const QString &expr) {
+    QStringList labels;
+    for (int i = 0; i < numparams_ && i < MAXNUMPARAMS; ++i)
+        labels << parlabel_[i];
+    const auto check = [&](const QString &what, const QString &expr) {
         if (!problem.isEmpty())
             return;
-        const QString why{p4ExpressionError(expr)};
+        const QString why{p4ExpressionError(expr, labels)};
         if (!why.isEmpty())
             problem = what + ": " + why;
     };
@@ -980,6 +983,8 @@ QByteArray maplepathformat(const QString fname)
     ba_fname = Win_GetShortPathName(ba_fname);
 #endif
     ba_fname.replace("\\", "\\\\");
+    ba_fname.replace("\"", "\\\"");
+    ba_fname.replace("\n", "\\n");
     return ba_fname;
 }
 

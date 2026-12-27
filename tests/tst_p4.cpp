@@ -120,6 +120,7 @@ class TestP4 : public QObject
                            "sqrt(2)*x+exp(1)",
                            "Pi*sin(a_1)",
                            "1.E5*x",
+                           "2.5e+3*x-.5*y",
                            ""};
         for (const char *expr : good)
             QTest::newRow(expr) << QString(expr);
@@ -128,7 +129,7 @@ class TestP4 : public QObject
     void acceptsExpressions()
     {
         QFETCH(QString, expr);
-        QCOMPARE(p4ExpressionError(expr), QString());
+        QCOMPARE(p4ExpressionError(expr, {"a", "a_1"}), QString());
     }
 
     void rejectsExpressions_data()
@@ -148,7 +149,9 @@ class TestP4 : public QObject
                           "parse(x)",
                           "proc(x) x end",
                           "x@y",
-                          "f~(x)"};
+                          "f~(x)",
+                          "ssystem",
+                          "b*x"};
         for (const char *expr : bad)
             QTest::newRow(expr) << QString(expr);
     }
@@ -179,6 +182,18 @@ class TestP4 : public QObject
             QVERIFY2(load(vf, data.filePath(name)), qPrintable(name));
             QVERIFY2(vf.checkExpressions(), qPrintable(name));
         }
+    }
+
+    void parameterCannotSmuggleACommand()
+    {
+        QInputVF vf;
+        // "sin(x)" would reach Maple as "sin_(x)" with sin_ := ssystem
+        QVERIFY(load(vf, write("sin.inp", inp("1\nsin\nssystem\n", "sin(x)"))));
+        QVERIFY(!vf.checkExpressions());
+        QVERIFY(load(vf, write("val.inp", inp("1\na\nssystem\n"))));
+        QVERIFY(!vf.checkExpressions());
+        QVERIFY(load(vf, write("ref.inp", inp("2\na\n2\nb\na/3\n", "b*y"))));
+        QVERIFY(vf.checkExpressions());
     }
 
     void readsTables_data()

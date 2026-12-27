@@ -114,6 +114,7 @@ void handleCommandLineArgument(char *arg)
     return;
 }
 
+#ifndef P4_NO_MAIN // tests/ links the application sources with its own main()
 // The current directory is usable when a file can actually be created in it:
 // existence is not enough ("/" exists but no ordinary user may write there).
 static bool currentDirIsUsable(void)
@@ -126,7 +127,6 @@ static bool currentDirIsUsable(void)
     return probe.open();
 }
 
-#ifndef P4_NO_MAIN // tests/ links the application sources with its own main()
 int main(int argc, char *argv[])
 {
     int returnvalue;

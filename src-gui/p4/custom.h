@@ -28,6 +28,7 @@
 #define DEFAULTXDOT "0"
 #define DEFAULTYDOT "0"
 #define DEFAULTGCF "0"
+#define MAXWEIGHT 1000 // Poincare-Lyapunov weights accepted from a file
 #define MAXNUMPARAMS 99
 #define MAXNUMPARAMSSHOWN 4 // when more parameters: a scroll bar is used
 

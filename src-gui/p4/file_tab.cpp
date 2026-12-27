@@ -358,7 +358,8 @@ bool QVFStudy::readTables(QString basename)
         return false;
     }
 
-    if (fscanf(fp, "%d %d %d ", &typeofstudy_, &p_, &q_) != 3) {
+    if (fscanf(fp, "%d %d %d ", &typeofstudy_, &p_, &q_) != 3 || p_ < 1 ||
+        q_ < 1 || p_ > MAXWEIGHT || q_ > MAXWEIGHT) {
         dump(basename, "Cannot read typeofstudy_ in *_vec.tab");
         deleteVF();
         fclose(fp);

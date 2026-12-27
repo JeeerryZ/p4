@@ -202,16 +202,15 @@ void QStartDlg::onSaveSignal()
 
     settings.setValue("geometry", saveGeometry());
 
-    if (viewInfiniteWindow_ != nullptr) {
-        settings.setValue("viewInfiniteWindow", true);
-        settings.setValue("viewInfiniteWindow-geometry",
-                          viewInfiniteWindow_->saveGeometry());
-    }
-    if (viewFiniteWindow_ != nullptr) {
-        settings.setValue("viewFiniteWindow", true);
-        settings.setValue("viewFiniteWindow-geometry",
-                          viewFiniteWindow_->saveGeometry());
-    }
+    // written both ways, or a closed window would reopen on the next load
+    const auto saveView = [&settings](const QString &key, const QWidget *view) {
+        const bool open{view != nullptr && view->isVisible()};
+        settings.setValue(key, open);
+        if (open)
+            settings.setValue(key + "-geometry", view->saveGeometry());
+    };
+    saveView("viewInfiniteWindow", viewInfiniteWindow_);
+    saveView("viewFiniteWindow", viewFiniteWindow_);
     if (plotWindow_ != nullptr)
         settings.setValue("plotWindow", true);
     else
