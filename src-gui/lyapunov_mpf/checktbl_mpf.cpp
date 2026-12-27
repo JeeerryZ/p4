@@ -34,14 +34,14 @@ void check_sum(char *s, int k)
 
     if (env_windows) {
         if (win_sumtablepath == nullptr)
-            sprintf(s, "sum%d.tab", k);
+            snprintf(s, PATH_LEN, "sum%d.tab", k);
         else
-            sprintf(s, "%ssum%d.tab", win_sumtablepath, k);
+            snprintf(s, PATH_LEN, "%ssum%d.tab", win_sumtablepath, k);
     } else {
         if (getenv("P4_DIR") == nullptr)
-            sprintf(s, "sum%d.tab", k);
+            snprintf(s, PATH_LEN, "sum%d.tab", k);
         else
-            sprintf(s, "%s/sum_tables/sum%d.tab", getenv("P4_DIR"), k);
+            snprintf(s, PATH_LEN, "%s/sumtables/sum%d.tab", getenv("P4_DIR"), k);
     }
 
     fp = fopen(s, "r");

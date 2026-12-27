@@ -110,8 +110,8 @@ int main(int argc, char *argv[])
 {
     double V;
     int k, ok = 0;
-    char file_name[220], s[DIM2];
-    static char wstpbuf[256];
+    char file_name[PATH_LEN], s[DIM2];
+    static char wstpbuf[PATH_LEN];
     FILE *fp, *fp2;
 
     env_reduce = true;
@@ -163,8 +163,13 @@ int main(int argc, char *argv[])
                 env_reduce = false;
                 env_maple = true;
                 if (argc >= 6) {
+                    // two bytes to spare for the separator appended below
+                    if (snprintf(wstpbuf, PATH_LEN - 2, "%s", argv[5]) >= PATH_LEN - 2) {
+                        printf("The sumtables path is too long.\n");
+                        exit(-3);
+                    }
                     win_sumtablepath = AddTrailingSlash(
-                        RemoveQuotes(strcpy(wstpbuf, argv[5])), '\\');
+                        RemoveQuotes(wstpbuf), '\\');
                 }
             }
         }
@@ -194,7 +199,7 @@ int main(int argc, char *argv[])
 
         V = 0.0; // V is the lyapunov coeff that we want to calculate
         while (!feof(fp)) {
-            if (fscanf(fp, "%s", s) != 1)
+            if (fscanf(fp, "%199s", s) != 1)
                 break;
             if (!feof(fp)) {
                 V -= part_lyapunov_coeff(s, 2 * k + 1);

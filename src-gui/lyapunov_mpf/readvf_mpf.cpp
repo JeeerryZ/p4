@@ -97,12 +97,12 @@ void read_table(const char *file)
     mpfr_init(re);
     mpfr_init(im);
 
-    fscanf(fp, "%d %s", &weakness_level, prec);
+    fscanf(fp, "%d %9999s", &weakness_level, prec);
     mpfr_set_str(precision, prec, 10, MPFR_RNDN);
 
     fscanf(fp, "%i\n\n", &l);
     for (t = 1; t <= l; t++) {
-        fscanf(fp, "%i\n\n%i\n\n%s\n\n%s\n\n", &degx, &degy, re_string,
+        fscanf(fp, "%i\n\n%i\n\n%9999s\n\n%9999s\n\n", &degx, &degy, re_string,
                im_string);
         mpfr_set_str(re, re_string, 10, MPFR_RNDN);
         mpfr_set_str(im, im_string, 10, MPFR_RNDN);

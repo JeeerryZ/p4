@@ -25,6 +25,7 @@
 #define DIM 100
 #define DIM1 (DIM + 1)
 #define DIM2 (2 * DIM)
+#define PATH_LEN 4096 // any path handed to us by Maple
 #define PI 3.1415926535897932384626433832
 
 // structures

@@ -24,6 +24,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <filesystem>
+#include <string>
+
 // --------------------------------------------------------------------------
 //                      CREATE_SUM
 // --------------------------------------------------------------------------
@@ -33,29 +36,24 @@ void create_sum(int k)
     int i;
     FILE *fp1;
     FILE *fp2;
-    char file_name[220];
+    char file_name[PATH_LEN];
     char s[DIM2];
-    char file_name2[220];
-    char s1[220];
-    char s2[10];
+
+    const std::string table{"sum" + std::to_string(k) + ".tab"};
+    std::string s2{table};
+    std::string stored; // where the finished table is moved to, if anywhere
 
     if (env_windows) {
-        if (win_sumtablepath == nullptr)
-            sprintf(s2, "sum%d.tab", k);
-        else
-            sprintf(s2, "%ssum%d.tab", win_sumtablepath, k);
-    } else {
-        sprintf(s2, "sum%d.tab", k);
-        if (getenv("P4_DIR") == nullptr)
-            *file_name2 = 0;
-        else
-            sprintf(file_name2, "%s/sum_tables/sum%d.tab", getenv("P4_DIR"), k);
+        if (win_sumtablepath != nullptr)
+            s2 = win_sumtablepath + table;
+    } else if (const char *dir = getenv("P4_DIR")) {
+        stored = std::string{dir} + "/sumtables/" + table;
     }
 
-    fp1 = fopen(s2, "w");
+    fp1 = fopen(s2.c_str(), "w");
     if (fp1 == nullptr) {
         printf("Cannot create sumtables.  Please check installation.\n");
-        perror(s2);
+        perror(s2.c_str());
         exit(-6);
     }
     for (i = 1; i < k; i++) {
@@ -68,7 +66,8 @@ void create_sum(int k)
             exit(-2);
         }
         do {
-            fscanf(fp2, "%s", s);
+            if (fscanf(fp2, "%199s", s) != 1)
+                break;
             if (!feof(fp2))
                 fprintf(fp1, "%d,%s\n", i, s);
         } while (!feof(fp2));
@@ -77,12 +76,20 @@ void create_sum(int k)
     fprintf(fp1, "%d\n", k);
     fclose(fp1);
 
-    if (!env_windows) {
-        if (*file_name2 != 0) {
-            sprintf(s1, "mv %s %s", s2, file_name2);
-            system(s1);
-            sprintf(s1, "chmod a+rw %s", file_name2);
-            system(s1);
+    if (!stored.empty()) {
+        namespace fs = std::filesystem;
+        std::error_code error;
+        fs::copy_file(s2, stored, fs::copy_options::overwrite_existing, error);
+        if (error) {
+            printf("Cannot store %s: %s\n", stored.c_str(),
+                   error.message().c_str());
+            return;
         }
+        fs::remove(s2, error);
+        fs::permissions(stored,
+                        fs::perms::owner_read | fs::perms::owner_write |
+                            fs::perms::group_read | fs::perms::group_write |
+                            fs::perms::others_read | fs::perms::others_write,
+                        fs::perm_options::add, error);
     }
 }
