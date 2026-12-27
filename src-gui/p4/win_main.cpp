@@ -418,8 +418,9 @@ void QStartDlg::signalEvaluated()
         if (g_ThisVF->fileExists(fname)) {
             viewInfiniteWindow_ = showText(viewInfiniteWindow_,
                                            "View results at infinity", fname);
-            if (g_ThisVF->typeofstudy_ == TYPEOFSTUDY_FIN ||
-                g_ThisVF->typeofstudy_ == TYPEOFSTUDY_ONE) {
+            if (viewInfiniteWindow_ != nullptr &&
+                (g_ThisVF->typeofstudy_ == TYPEOFSTUDY_FIN ||
+                 g_ThisVF->typeofstudy_ == TYPEOFSTUDY_ONE)) {
                 // mark: data invalid according to vf information
 
                 viewInfiniteWindow_->setFont(*(g_p4app->courierFont_));
@@ -583,6 +584,8 @@ void QStartDlg::onViewFinite()
 
     viewFiniteWindow_ =
         showText(viewFiniteWindow_, "View results at the finite region", fname);
+    if (viewFiniteWindow_ == nullptr) // the file could not be opened
+        return;
     viewFiniteWindow_->show();
     viewFiniteWindow_->raise();
 
@@ -618,6 +621,8 @@ void QStartDlg::onViewInfinite()
 
     viewInfiniteWindow_ =
         showText(viewInfiniteWindow_, "View results at infinity", fname);
+    if (viewInfiniteWindow_ == nullptr) // the file could not be opened
+        return;
     viewInfiniteWindow_->show();
     viewInfiniteWindow_->raise();
     if (g_ThisVF->typeofstudy_ == TYPEOFSTUDY_FIN ||

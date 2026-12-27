@@ -1136,7 +1136,10 @@ void QWinSphere::mouseReleaseEvent(QMouseEvent *e)
 
 bool QWinSphere::getChartPos(int chart, double x0_, double y0_, double *pos)
 {
-    double pcoord[3];
+    double pcoord[3]{};
+
+    // the chart number comes from the result tables and may match no case
+    pos[0] = pos[1] = 0;
 
     switch (chart) {
     case CHART_R2:

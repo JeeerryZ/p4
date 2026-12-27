@@ -97,13 +97,18 @@ void read_table(const char *file)
     mpfr_init(re);
     mpfr_init(im);
 
-    fscanf(fp, "%d %9999s", &weakness_level, prec);
-    mpfr_set_str(precision, prec, 10, MPFR_RNDN);
-
-    fscanf(fp, "%i\n\n", &l);
+    if (fscanf(fp, "%d %9999s", &weakness_level, prec) != 2 ||
+        mpfr_set_str(precision, prec, 10, MPFR_RNDN) != 0 ||
+        fscanf(fp, "%i\n\n", &l) != 1) {
+        fprintf(stderr, "Error reading %s\n", file);
+        exit(-5);
+    }
     for (t = 1; t <= l; t++) {
-        fscanf(fp, "%i\n\n%i\n\n%9999s\n\n%9999s\n\n", &degx, &degy, re_string,
-               im_string);
+        if (fscanf(fp, "%i\n\n%i\n\n%9999s\n\n%9999s\n\n", &degx, &degy,
+                   re_string, im_string) != 4) {
+            fprintf(stderr, "Error reading %s\n", file);
+            exit(-5);
+        }
         mpfr_set_str(re, re_string, 10, MPFR_RNDN);
         mpfr_set_str(im, im_string, 10, MPFR_RNDN);
         ins_hom_poly(vec_field, degx, degy, re, im);

@@ -38,7 +38,7 @@
 static double find_distance_saddle(struct saddle *point, double x, double y,
                                    double distance, int *type)
 {
-    double d, pcoord[3], ucoord[2];
+    double d, pcoord[3]{}, ucoord[2];
 
     if (point) {
         do {
@@ -81,7 +81,7 @@ static double find_distance_saddle(struct saddle *point, double x, double y,
 static double find_distance_se(struct semi_elementary *point, double x,
                                double y, double distance, int *type)
 {
-    double d, pcoord[3], ucoord[2];
+    double d, pcoord[3]{}, ucoord[2];
 
     if (point) {
         do {
@@ -124,7 +124,7 @@ static double find_distance_se(struct semi_elementary *point, double x,
 static double find_distance_de(struct degenerate *point, double x, double y,
                                double distance, int *type)
 {
-    double d, pcoord[3], ucoord[2];
+    double d, pcoord[3]{}, ucoord[2];
 
     if (point)
         do {
