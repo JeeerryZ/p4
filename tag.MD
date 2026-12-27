@@ -1,11 +1,44 @@
-# P4 7.4.0
+# P4 7.5.0
 
-*November 2026*
+*December 2026*
 
-> **A late release.** Everything below was finished in September, a few days
-> after 7.3.2, but this release was never published. I only noticed today,
-> while investigating another problem, so these fixes reach you two months
-> late. Sorry for the delay.
+This release also carries everything listed for 7.4.0, which was never
+published.
+
+**Please re-run studies of degenerate or semi-hyperbolic points made at a low
+Taylor level, and Lyapunov computations on vector fields of degree 11 or more:
+both could give wrong results.**
+
+## Wrong results
+
+* Semi-hyperbolic and blow-up points whose first term on the center manifold lay
+beyond the Taylor level were classified from a truncated series. Degree 6 to 8
+Lienard systems showed the wrong sectors and index. The series is now continued
+until that term is exact
+* The separatrix test on a center manifold extended the series wrongly
+* One direction of a blow-up reused the transformation of another
+* Lyapunov coefficients were wrong for vector fields of degree 11 or more
+* A parameter file with no "Precision" field kept the value of the file loaded
+before it
+
+## Security
+
+* A vector field file from someone else could run operating system commands on
+your computer through Maple. Equations, parameters and curves are now limited to
+polynomial expressions: x, y, Pi, your parameters and the usual mathematical
+functions. A parameter can no longer be named after a function such as `sin`
+
+## Crashes and other fixes
+
+* Files declaring more than 99 parameters, and damaged result files, crashed P4
+* Weak focus studies stopped half way when P4 was not installed in
+`C:\Program Files\P4`, as with the zip archive
+* Window positions saved with a vector field are restored again
+* P4 no longer contacts the printer when it starts
+
+---
+
+# Also in this release (the unpublished 7.4.0)
 
 The **Limit Cycles** search works again, and the plot window's controls have
 been reorganised so that every panel and every plot command can be reached
@@ -13,7 +46,7 @@ without hunting for it.
 
 ---
 
-## Fixed
+### Fixed
 
 ### The limit cycle search could never find anything
 
@@ -54,7 +87,7 @@ instead of the actual coordinates.
 
 ---
 
-## Changed
+### Changed
 
 ### Stacked control panels
 
