@@ -6,6 +6,7 @@
         <file alias="main.m">../../src-mpl/main.m</file>
         <file alias="num_coeff.m">../../src-mpl/num_coeff.m</file>
         <file alias="p4.m">../../src-mpl/p4.m</file>
+        <file alias="p4fix.mpl">../../src-mpl/p4fix.mpl</file>
         <file alias="p4gcf.m">../../src-mpl/p4gcf.m</file>
         <file alias="realroot.m">../../src-mpl/realroot.m</file>
         <file alias="tools.m">../../src-mpl/tools.m</file>

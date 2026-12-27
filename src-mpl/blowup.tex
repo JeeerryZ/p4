@@ -753,12 +753,12 @@ manifold2_blow_up := proc(g,n)
 end proc:
 
 center_manifold_blow_up := proc( g, n )
-    local vf1, vf2, h1, h2, k, L2, sep, _y, lambda, ok, n1, dx, b, m, am;
+    local vf1, vf2, h1, h2, k, L2, sep, _y, lambda, ok, n1, dx, b, m, am, cap, settled;
 
     if rounded then vf1 := evalf(g[1]); vf2 := evalf(g[2]); else vf1 := g[1]; vf2 := g[2]; fi;
     L2 := coeff(collect(subs(x=0,g[2]),y),y,1);
-    sep := 0; n1 := n;
-    for k from 2 to n1 do
+    sep := 0; cap := max( n, 40 );
+    for k from 2 to cap do
         lambda := - coeff(collect( subs(y=0,vf2),x),x,k) / L2;
         if not rounded and user_simplify then lambda := user_simplifycmd(lambda) fi;
         h1 := expand( subs( y=_y+lambda*x^k,vf1) );
@@ -766,9 +766,19 @@ center_manifold_blow_up := proc( g, n )
         vf1 := subs( _y=y, h1 );
         vf2 := subs( _y=y, h2 );
         sep := sep + lambda*x^k;
-        dx := optimizepolynomial1( subs( y=0, vf1 ), x ); if dx = 0 then n1 := n1 + 1 fi
+        if k >= n then
+            dx := optimizepolynomial1( subs( y=0, vf1 ), x );
+            # with the manifold known up to x^k, dx is exact up to x^(k+1)
+            settled := evalb( dx <> 0 and ldegree(dx,x) <= k+1 );
+            if settled then break fi
+        fi
     od;
-    dx := optimizepolynomial1( subs( y=0, vf1 ), x );
+    if not settled then
+        writef( "WARNING: no term of the flow on the center manifold up to order %a; the type of this point is not reliable.\n", cap+1 );
+        openfile( result_file );
+        writef( "WARNING: no term of the flow on the center manifold up to order %a; the type of this point is not reliable.\n", cap+1 );
+        openfile( terminal );
+    fi;
     [ sep, dx, first_term(dx,x) ];
 end:
 \end{lstlisting}
@@ -1378,7 +1388,7 @@ blowing_up2 := proc( vf, pt, lvl, transformations, xpos, sing )
             trf := [0,pt,1,1,1,q_degree[1],0,q_degree[2],q_degree[3]];
             blowing_upy2( vf2, q_degree, 1, [ op(transformations), trf ], xpos, false )
         else
-            [0,pt,1,-1,1,q_degree[1],0,q_degree[2],q_degree[3]];
+            trf := [0,pt,1,-1,1,q_degree[1],0,q_degree[2],q_degree[3]];
             blowing_upy2( vf2, q_degree, -1, [ op(transformations), trf ], xpos, false )
         end if;
     else
@@ -1386,7 +1396,7 @@ blowing_up2 := proc( vf, pt, lvl, transformations, xpos, sing )
             trf := [0,pt,1,1,1,q_degree[1],0,q_degree[2],q_degree[3]];
             blowing_upy2( vf2, q_degree, 1, [ op(transformations), trf ], xpos, true )
         else
-            [0,pt,1,-1,1,q_degree[1],0,q_degree[2],q_degree[3]];
+            trf := [0,pt,1,-1,1,q_degree[1],0,q_degree[2],q_degree[3]];
             blowing_upy2( vf2, q_degree, -1, [ op(transformations), trf ], xpos, true )
         end if;
     end if;

@@ -1106,6 +1106,9 @@ void QInputVF::prepareFile(QTextStream *fp)
 
     *fp << "restart;\n";
     *fp << "read( \"" << ba_mainmaple << "\" );\n";
+    *fp << "read( \""
+        << maplepathformat(getP4MaplePath() + QDir::separator() + MAPLEFIXFILE)
+        << "\" );\n";
     *fp << "user_bindir := \"" << ba_user_bindir << "\":\n";
     *fp << "user_tmpdir := \"" << ba_user_tmpdir << "\":\n";
     *fp << "user_lypexe := \"" << user_lypexe << "\":\n";
@@ -1217,6 +1220,9 @@ void QInputVF::prepareCurveFile(QTextStream *fp)
 
     *fp << "restart;\n";
     *fp << "read( \"" << ba_mainmaple << "\" );\n";
+    *fp << "read( \""
+        << maplepathformat(getP4MaplePath() + QDir::separator() + MAPLEFIXFILE)
+        << "\" );\n";
     *fp << "user_bindir := \"" << ba_user_bindir << "\":\n";
     *fp << "user_tmpdir := \"" << ba_user_tmpdir << "\":\n";
     *fp << "user_exeprefix := \"" << user_exeprefix << "\":\n";
@@ -1300,6 +1306,9 @@ void QInputVF::prepareIsoclinesFile(QTextStream *fp)
 
     *fp << "restart;\n";
     *fp << "read( \"" << ba_mainmaple << "\" );\n";
+    *fp << "read( \""
+        << maplepathformat(getP4MaplePath() + QDir::separator() + MAPLEFIXFILE)
+        << "\" );\n";
     *fp << "user_bindir := \"" << ba_user_bindir << "\":\n";
     *fp << "user_tmpdir := \"" << ba_user_tmpdir << "\":\n";
     *fp << "user_exeprefix := \"" << user_exeprefix << "\":\n";

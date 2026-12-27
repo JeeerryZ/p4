@@ -186,6 +186,7 @@
 // main maple file (in the /bin subdirectory of the P4 installation)
 
 #define MAINMAPLEFILE "p4.m"
+#define MAPLEFIXFILE "p4fix.mpl" // overrides procedures of p4.m
 #define MAINMAPLEGCFFILE "p4gcf.m"
 
 // Defining colors.

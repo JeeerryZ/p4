@@ -37,3 +37,12 @@ P4 is a software that is able to draw the planar phase portrait for any polynomi
 - J. Llibre (Universitat Autònoma de Barcelona)
 - O. Saleta (Universitat Autònoma de Barcelona)
 - J. Torregrosa (Universitat Autònoma de Barcelona)
+
+## p4fix.mpl
+
+The committed `.m` files were built with an old Maple. Rebuilding them with a
+recent one writes a format older releases cannot read, so corrected procedures
+(`center_manifold`, `center_manifold_blow_up`, `blowing_up2`) are shipped as
+text in `p4fix.mpl`, read right after `p4.m`. The `.tex` files stay the source:
+change them, run `mplstrip -x -head` and copy the procedures over. If the `.m`
+files are ever rebuilt, `p4fix.mpl` can go.
