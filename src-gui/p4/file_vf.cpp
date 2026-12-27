@@ -211,7 +211,8 @@ bool QInputVF::load(void)
     } else {
         x0_ = DEFAULTX0;
         y0_ = DEFAULTY0;
-        if (fscanf(fp, "%d\n", &p_) != 1 || fscanf(fp, "%d\n", &q_) != 1) {
+        if (fscanf(fp, "%d\n", &p_) != 1 || fscanf(fp, "%d\n", &q_) != 1 ||
+            p_ < 1 || q_ < 1) {
             fclose(fp);
             return false;
         }
@@ -246,7 +247,11 @@ bool QInputVF::load(void)
     if (epsilon_ == "(null)")
         epsilon_ = "";
 
-    if (fscanf(fp, "%d\n", &numparams_) != 1) {
+    // parlabel_ and parvalue_ hold MAXNUMPARAMS entries, and the count comes
+    // from the file.
+    if (fscanf(fp, "%d\n", &numparams_) != 1 || numparams_ < 0 ||
+        numparams_ > MAXNUMPARAMS) {
+        numparams_ = 0;
         fclose(fp);
         return false;
     }
@@ -257,6 +262,8 @@ bool QInputVF::load(void)
             return false;
         }
         parlabel_[i] = scanbuf;
+        if (parlabel_[i] == "(null)")
+            parlabel_[i] = "";
         while ((c = fgetc(fp)) == '\n' || c == 13)
             ;
         ungetc(c, fp);
@@ -265,12 +272,16 @@ bool QInputVF::load(void)
             return false;
         }
         parvalue_[i] = scanbuf;
+        if (parvalue_[i] == "(null)")
+            parvalue_[i] = "";
     }
     for (; i < MAXNUMPARAMS; i++) {
         parlabel_[i] = "";
         parvalue_[i] = "";
     }
-    if (fscanf(fp, "%d\n", &precision0_) == 0)
+    // optional field: at end of file fscanf returns EOF and leaves the value
+    // of the previously loaded file in place
+    if (fscanf(fp, "%d\n", &precision0_) != 1)
         precision0_ = DEFAULTPRECISION0;
 
     fclose(fp);
@@ -288,75 +299,22 @@ bool QInputVF::checkevaluated(void)
     // if the evaluate files are already found on disc, then set the flag to
     // true.
 
-    QFileInfo *fi;
-    QFileInfo *fifin;
-    QFileInfo *fiinf;
-    QFileInfo *fivec;
+    const QDateTime dt{QFileInfo(getfilename()).lastModified()};
+    const auto upToDate = [&](const char *suffix) {
+        const QFileInfo table(getbarefilename() + suffix);
+        if (!table.isFile())
+            return false;
+        const QDateTime written{table.lastModified()};
+        return written.secsTo(dt) <= 0 && written.daysTo(dt) <= 0;
+    };
 
-    QDateTime dt;
-    QDateTime dtfin;
-    QDateTime dtinf;
-    QDateTime dtvec;
-
-    fi = new QFileInfo(getfilename());
-    dt = fi->lastModified();
-    delete fi;
-    fi = nullptr;
-
-    fivec = new QFileInfo(getbarefilename() + "_vec.tab");
-    if (fivec->isFile() == false) {
-        delete fivec;
-        fivec = nullptr;
+    if (!upToDate("_vec.tab"))
         return false;
-    }
-    dtvec = fivec->lastModified();
-    if (dtvec.secsTo(dt) > 0 || dtvec.daysTo(dt) > 0)
+    if (typeofstudy_ != TYPEOFSTUDY_INF && !upToDate("_fin.tab"))
         return false;
-
-    if (typeofstudy_ != TYPEOFSTUDY_INF) {
-        fifin = new QFileInfo(getbarefilename() + "_fin.tab");
-        if (fifin->isFile() == false) {
-            delete fifin;
-            fifin = nullptr;
-            return false;
-        }
-        dtfin = fifin->lastModified();
-        delete fifin;
-        fifin = nullptr;
-        if (dtfin.secsTo(dt) > 0 || dtfin.daysTo(dt) > 0)
-            return false;
-    }
-
-    if (typeofstudy_ == TYPEOFSTUDY_INF || typeofstudy_ == TYPEOFSTUDY_ALL) {
-        fiinf = new QFileInfo(getbarefilename() + "_inf.tab");
-        if (fiinf->isFile() == false) {
-            delete fiinf;
-            fiinf = nullptr;
-            return false;
-        }
-        dtinf = fiinf->lastModified();
-        delete fiinf;
-        fiinf = nullptr;
-        if (dtinf.secsTo(dt) > 0 || dtinf.daysTo(dt) > 0)
-            return false;
-    }
-
-    if (fi != nullptr) {
-        delete fi;
-        fi = nullptr;
-    }
-    if (fifin != nullptr) {
-        delete fifin;
-        fifin = nullptr;
-    }
-    if (fiinf != nullptr) {
-        delete fiinf;
-        fiinf = nullptr;
-    }
-    if (fivec != nullptr) {
-        delete fivec;
-        fivec = nullptr;
-    }
+    if ((typeofstudy_ == TYPEOFSTUDY_INF || typeofstudy_ == TYPEOFSTUDY_ALL) &&
+        !upToDate("_inf.tab"))
+        return false;
 
     return true;
 }

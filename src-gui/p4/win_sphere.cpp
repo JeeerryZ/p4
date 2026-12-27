@@ -504,18 +504,13 @@ void QWinSphere::saveAnchorMap(void)
         (!selectingZoom_ && !selectingLCSection_))
         return;
 
-    if (selectingZoom_) {
-        x1_ = zoomAnchor1_.x();
-        y1_ = zoomAnchor1_.y();
-        x2 = zoomAnchor2_.x();
-        y2 = zoomAnchor2_.y();
-    }
-    if (selectingLCSection_) {
-        x1_ = lcAnchor1_.x();
-        y1_ = lcAnchor1_.y();
-        x2 = lcAnchor2_.x();
-        y2 = lcAnchor2_.y();
-    }
+    // one of the two is set, or we would have returned above
+    const QPoint first{selectingLCSection_ ? lcAnchor1_ : zoomAnchor1_};
+    const QPoint second{selectingLCSection_ ? lcAnchor2_ : zoomAnchor2_};
+    x1_ = first.x();
+    y1_ = first.y();
+    x2 = second.x();
+    y2 = second.y();
 
     if (x1_ > x2) {
         s = x1_;

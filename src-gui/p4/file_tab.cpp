@@ -17,6 +17,8 @@
 
 #include "file_tab.h"
 
+#include <memory>
+
 #include "file_vf.h"
 #include "math_changedir.h"
 #include "math_charts.h"
@@ -437,7 +439,7 @@ bool QVFStudy::readTables(QString basename)
         }
         singinf_ = 0;
     } else {
-        if (fscanf(fp, "%d %d", &flag, &g_VFResults.dir_vec_field_) != 2) {
+        if (fscanf(fp, "%d %d", &flag, &dir_vec_field_) != 2) {
             dump(basename, "Cannot read sing-at-infinity flag and directions "
                            "flag in *_vec.tab");
             deleteVF();
@@ -590,10 +592,11 @@ bool QVFStudy::readGCF(FILE *fp)
 bool QVFStudy::readCurve(QString basename)
 {
     int N, degree_curve;
-    FILE *fp = nullptr;
+    std::unique_ptr<FILE, int (*)(FILE *)> file(nullptr, &fclose);
     setlocale(LC_ALL, "C");
 
-    fp = fopen(QFile::encodeName(basename + "_veccurve.tab"), "rt");
+    file.reset(fopen(QFile::encodeName(basename + "_veccurve.tab"), "rt"));
+    FILE *fp = file.get();
     if (fp == nullptr) {
         dump(basename, "Cannot open file " + basename + "_veccurve.tab");
         return false;
@@ -669,10 +672,11 @@ bool QVFStudy::readCurve(QString basename)
 bool QVFStudy::readIsoclines(QString basename)
 {
     int N, degree_curve;
-    FILE *fp = nullptr;
+    std::unique_ptr<FILE, int (*)(FILE *)> file(nullptr, &fclose);
     setlocale(LC_ALL, "C");
 
-    fp = fopen(QFile::encodeName(basename + "_vecisoclines.tab"), "rt");
+    file.reset(fopen(QFile::encodeName(basename + "_vecisoclines.tab"), "rt"));
+    FILE *fp = file.get();
     if (fp == nullptr) {
         dump(basename, "Cannot open file " + basename + "_vecisoclines.tab");
         return false;
@@ -985,7 +989,8 @@ bool QVFStudy::readSaddlePoint(FILE *fp)
         return false;
     }
 
-    readVectorField(fp, point->vector_field);
+    if (!readVectorField(fp, point->vector_field))
+        return false;
     if (fscanf(fp, "%d ", &(point->chart)) != 1) {
         return false;
     }
@@ -1003,7 +1008,8 @@ bool QVFStudy::readSaddlePoint(FILE *fp)
     }
     sep1->notadummy = true;
     sep1->separatrice = new term1;
-    readTerm1(fp, sep1->separatrice, N);
+    if (!readTerm1(fp, sep1->separatrice, N))
+        return false;
     sep1->direction = 1;
     sep1->d = 0;
     sep1->first_sep_point = nullptr;
@@ -1038,7 +1044,8 @@ bool QVFStudy::readSaddlePoint(FILE *fp)
 
         sep1->notadummy = true;
         sep1->separatrice = new term1;
-        readTerm1(fp, sep1->separatrice, N);
+        if (!readTerm1(fp, sep1->separatrice, N))
+            return false;
         sep1->direction = 1;
         sep1->d = 1;
         sep1->first_sep_point = nullptr;
@@ -1122,7 +1129,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
     if (fscanf(fp, "%lf %lf %lf %lf ", &(point->a11), &(point->a12),
                &(point->a21), &(point->a22)) != 4)
         return false;
-    readVectorField(fp, point->vector_field);
+    if (!readVectorField(fp, point->vector_field))
+        return false;
     if (fscanf(fp, "%d %d %d", &(point->type), &s, &(point->chart)) != 3)
         return false;
 
@@ -1161,7 +1169,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
                 return false;
             sep1->notadummy = true;
             sep1->separatrice = new term1;
-            readTerm1(fp, sep1->separatrice, N);
+            if (!readTerm1(fp, sep1->separatrice, N))
+                return false;
             sep1->first_sep_point = nullptr;
             sep1->last_sep_point = nullptr;
             sep1->next_sep = nullptr;
@@ -1177,7 +1186,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
                     return false;
                 sep1->notadummy = true;
                 sep1->separatrice = new term1;
-                readTerm1(fp, sep1->separatrice, N);
+                if (!readTerm1(fp, sep1->separatrice, N))
+                    return false;
                 sep1->first_sep_point = nullptr;
                 sep1->last_sep_point = nullptr;
 
@@ -1215,7 +1225,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
             return false;
         sep1->notadummy = true;
         sep1->separatrice = new term1;
-        readTerm1(fp, sep1->separatrice, N);
+        if (!readTerm1(fp, sep1->separatrice, N))
+            return false;
         sep1->first_sep_point = nullptr;
         sep1->last_sep_point = nullptr;
         sep1->next_sep = nullptr;
@@ -1229,7 +1240,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
                 return false;
             sep1->notadummy = true;
             sep1->separatrice = new term1;
-            readTerm1(fp, sep1->separatrice, N);
+            if (!readTerm1(fp, sep1->separatrice, N))
+                return false;
             sep1->first_sep_point = nullptr;
             sep1->last_sep_point = nullptr;
             sep1->next_sep = new sep;
@@ -1262,7 +1274,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
             return false;
         sep1->notadummy = true;
         sep1->separatrice = new term1;
-        readTerm1(fp, sep1->separatrice, N);
+        if (!readTerm1(fp, sep1->separatrice, N))
+            return false;
         sep1->first_sep_point = nullptr;
         sep1->last_sep_point = nullptr;
         sep1->next_sep = nullptr;
@@ -1276,7 +1289,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
                 return false;
             sep1->notadummy = true;
             sep1->separatrice = new term1;
-            readTerm1(fp, sep1->separatrice, N);
+            if (!readTerm1(fp, sep1->separatrice, N))
+                return false;
             sep1->first_sep_point = nullptr;
             sep1->last_sep_point = nullptr;
             sep1->next_sep = new sep;
@@ -1314,7 +1328,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
                 return false;
             sep1->notadummy = true;
             sep1->separatrice = new term1;
-            readTerm1(fp, sep1->separatrice, N);
+            if (!readTerm1(fp, sep1->separatrice, N))
+                return false;
             sep1->first_sep_point = nullptr;
             sep1->last_sep_point = nullptr;
             sep1->next_sep = nullptr;
@@ -1328,7 +1343,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
                     return false;
                 sep1->notadummy = true;
                 sep1->separatrice = new term1;
-                readTerm1(fp, sep1->separatrice, N);
+                if (!readTerm1(fp, sep1->separatrice, N))
+                    return false;
                 sep1->first_sep_point = nullptr;
                 sep1->last_sep_point = nullptr;
                 sep1->next_sep = new sep;
@@ -1361,7 +1377,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
             return false;
         sep1->notadummy = true;
         sep1->separatrice = new term1;
-        readTerm1(fp, sep1->separatrice, N);
+        if (!readTerm1(fp, sep1->separatrice, N))
+            return false;
         sep1->first_sep_point = nullptr;
         sep1->last_sep_point = nullptr;
         sep1->next_sep = nullptr;
@@ -1383,7 +1400,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
                 return false;
             sep1->notadummy = true;
             sep1->separatrice = new term1;
-            readTerm1(fp, sep1->separatrice, N);
+            if (!readTerm1(fp, sep1->separatrice, N))
+                return false;
             sep1->first_sep_point = nullptr;
             sep1->last_sep_point = nullptr;
             sep1->next_sep = new sep;
@@ -1415,7 +1433,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
             return false;
         sep1->notadummy = true;
         sep1->separatrice = new term1;
-        readTerm1(fp, sep1->separatrice, N);
+        if (!readTerm1(fp, sep1->separatrice, N))
+            return false;
         sep1->first_sep_point = nullptr;
         sep1->last_sep_point = nullptr;
         sep1->next_sep = nullptr;
@@ -1437,7 +1456,8 @@ bool QVFStudy::readSemiElementaryPoint(FILE *fp)
                 return false;
             sep1->notadummy = true;
             sep1->separatrice = new term1;
-            readTerm1(fp, sep1->separatrice, N);
+            if (!readTerm1(fp, sep1->separatrice, N))
+                return false;
             sep1->first_sep_point = nullptr;
             sep1->last_sep_point = nullptr;
             sep1->next_sep = new sep;
@@ -1766,7 +1786,8 @@ bool QVFStudy::readDegeneratePoint(FILE *fp)
     // point->blow_up = nullptr;
     if (n) {
         point->blow_up = new blow_up_points;
-        readBlowupPoints(fp, point->blow_up, n);
+        if (!readBlowupPoints(fp, point->blow_up, n))
+            return false;
         point->blow_up->blow_up_vec_field = true;
     }
 
@@ -1929,17 +1950,20 @@ bool QVFStudy::readBlowupPoints(FILE *fp, blow_up_points *b, int n)
 
         b->trans = new transformations;
 
-        readTransformations(fp, b->trans, b->n);
+        if (!readTransformations(fp, b->trans, b->n))
+            return false;
         if (fscanf(fp, "%lf %lf ", &(b->x0), &(b->y0)) != 2)
             return false;
         if (fscanf(fp, "%lf %lf %lf %lf ", &(b->a11), &(b->a12), &(b->a21),
                    &(b->a22)) != 4)
             return false;
-        readVectorField(fp, b->vector_field);
+        if (!readVectorField(fp, b->vector_field))
+            return false;
         b->sep = new term1;
         if (fscanf(fp, "%d ", &N) != 1)
             return false;
-        readTerm1(fp, b->sep, N);
+        if (!readTerm1(fp, b->sep, N))
+            return false;
 
         if (fscanf(fp, "%d ", &typ) != 1)
             return false;

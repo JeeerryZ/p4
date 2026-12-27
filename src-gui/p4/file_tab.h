@@ -31,9 +31,9 @@
 // Linked list of univariate terms a*x^i
 
 struct term1 {
-    int exp;
-    double coeff;
-    struct term1 *next_term1;
+    int exp{};
+    double coeff{};
+    struct term1 *next_term1{};
 
     term1() : next_term1(nullptr){};
 };
@@ -43,10 +43,10 @@ typedef struct term1 *P4POLYNOM1;
 // Linked list of terms a*x^i*y^j
 
 struct term2 {
-    int exp_x;
-    int exp_y;
-    double coeff;
-    struct term2 *next_term2;
+    int exp_x{};
+    int exp_y{};
+    double coeff{};
+    struct term2 *next_term2{};
 
     term2() : next_term2(nullptr){};
 };
@@ -56,11 +56,11 @@ struct term2 {
 typedef struct term2 *P4POLYNOM2;
 
 struct term3 {
-    int exp_r;
-    int exp_Co;
-    int exp_Si;
-    double coeff;
-    struct term3 *next_term3;
+    int exp_r{};
+    int exp_Co{};
+    int exp_Si{};
+    double coeff{};
+    struct term3 *next_term3{};
 
     term3() : next_term3(nullptr){};
 };
@@ -72,17 +72,17 @@ typedef struct term3 *P4POLYNOM3;
 // -----------------------------------------------------------------------
 
 struct orbits_points {
-    int color; // color of seperatrice
+    int color{}; // color of seperatrice
 
-    double pcoord[3]; // point on the poincare sphere -> p=(X,Y,Z)
+    double pcoord[3]{}; // point on the poincare sphere -> p=(X,Y,Z)
                       // or on the poincare-lyapunov sphere
                       // -> p=(0,x,y) or p=(1,r,theta)
-    int dashes;
-    int dir;  // if we have a line of sing at infinity and have to change
-    int type; // the direction if we integrate the orbit of separatrice
+    int dashes{};
+    int dir{};  // if we have a line of sing at infinity and have to change
+    int type{}; // the direction if we integrate the orbit of separatrice
               // and sometimes the type
 
-    struct orbits_points *next_point;
+    struct orbits_points *next_point{};
 
     orbits_points() : next_point(nullptr){};
 };
@@ -90,11 +90,11 @@ struct orbits_points {
 typedef struct orbits_points *P4ORBIT;
 
 struct orbits {
-    double pcoord[3]; // startpoint
-    int color;
-    P4ORBIT f_orbits;         // orbit
-    P4ORBIT current_f_orbits; // orbit
-    struct orbits *next_orbit;
+    double pcoord[3]{}; // startpoint
+    int color{};
+    P4ORBIT f_orbits{};         // orbit
+    P4ORBIT current_f_orbits{}; // orbit
+    struct orbits *next_orbit{};
 
     orbits()
         : f_orbits(nullptr), current_f_orbits(nullptr), next_orbit(nullptr){};
@@ -104,9 +104,9 @@ struct orbits {
 //                      Curves and isoclines
 // -----------------------------------------------------------------------
 struct curves {
-    P4POLYNOM2 r2,u1,u2,v1,v2;
-    P4POLYNOM3 c;
-    P4ORBIT points;
+    P4POLYNOM2 r2{}, u1{}, u2{}, v1{}, v2{};
+    P4POLYNOM3 c{};
+    P4ORBIT points{};
 
     curves()
         : r2(nullptr), u1(nullptr), u2(nullptr), v1(nullptr), v2(nullptr),
@@ -114,10 +114,10 @@ struct curves {
 };
 
 struct isoclines {
-    P4POLYNOM2 r2, u1, u2, v1, v2;
-    P4POLYNOM3 c;
-    P4ORBIT points;
-    int color;
+    P4POLYNOM2 r2{}, u1{}, u2{}, v1{}, v2{};
+    P4POLYNOM3 c{};
+    P4ORBIT points{};
+    int color{};
 
     isoclines()
         : r2(nullptr), u1(nullptr), u2(nullptr), v1(nullptr), v2(nullptr),
@@ -129,30 +129,30 @@ struct isoclines {
 // -----------------------------------------------------------------------
 
 struct transformations {
-    double x0, y0;              // translation point
-    int c1, c2, d1, d2, d3, d4; // F(x,y)=(c1*x^d1*y^d2,c2*x^d3*y^d4)
-    int d;                      // X/x^d
-    struct transformations *next_trans;
+    double x0{}, y0{};              // translation point
+    int c1{}, c2{}, d1{}, d2{}, d3{}, d4{}; // F(x,y)=(c1*x^d1*y^d2,c2*x^d3*y^d4)
+    int d{};                      // X/x^d
+    struct transformations *next_trans{};
 
     transformations() : next_trans(nullptr){};
 };
 
 struct blow_up_points {
-    int n; // number of transformations
-    struct transformations *trans;
-    double x0, y0;                 // last point that is not degenerate
-    double a11, a12, a21, a22;     // transformation matrix
-    struct term2 *vector_field[2]; // vector field
-    struct term1 *sep;             // sep (t,g(t))
-    int type;                      // type of seperatrice (STYPE_STABLE, ...)
-    int blow_up_vec_field; // if true then use the blow up vector field if
+    int n{}; // number of transformations
+    struct transformations *trans{};
+    double x0{}, y0{};                 // last point that is not degenerate
+    double a11{}, a12{}, a21{}, a22{};     // transformation matrix
+    struct term2 *vector_field[2]{}; // vector field
+    struct term1 *sep{};             // sep (t,g(t))
+    int type{};                      // type of seperatrice (STYPE_STABLE, ...)
+    int blow_up_vec_field{}; // if true then use the blow up vector field if
     // the modulus of the last point of the separatrices is less
     // than 1
-    double point[2]; // end point sep in blow up chart
+    double point[2]{}; // end point sep in blow up chart
 
-    struct orbits_points *first_sep_point;
-    struct orbits_points *last_sep_point;
-    struct blow_up_points *next_blow_up_point;
+    struct orbits_points *first_sep_point{};
+    struct orbits_points *last_sep_point{};
+    struct blow_up_points *next_blow_up_point{};
 
     blow_up_points()
         : trans(nullptr), sep(nullptr), first_sep_point(nullptr),
@@ -160,15 +160,15 @@ struct blow_up_points {
 };
 
 struct sep {
-    struct orbits_points *first_sep_point;
-    struct orbits_points *last_sep_point;
-    int type; // STYPE_STABLE, UNSTABLE, CENSTABLE or CENUNSTABLE
-    int direction;
-    int d;
-    bool notadummy; // false if separatrice is a copy of a structure (obtained
+    struct orbits_points *first_sep_point{};
+    struct orbits_points *last_sep_point{};
+    int type{}; // STYPE_STABLE, UNSTABLE, CENSTABLE or CENUNSTABLE
+    int direction{};
+    int d{};
+    bool notadummy{}; // false if separatrice is a copy of a structure (obtained
                     // through a symmetry)
-    struct term1 *separatrice; // if d=0 -> (t,f(t)), d=1 ->(f(t),t)
-    struct sep *next_sep;
+    struct term1 *separatrice{}; // if d=0 -> (t,f(t)), d=1 ->(f(t),t)
+    struct sep *next_sep{};
 
     sep()
         : first_sep_point(nullptr), last_sep_point(nullptr),
@@ -182,91 +182,91 @@ struct sep {
 struct genericsingularity // part of the structure that is the same for all
                           // types
 {
-    double x0;
-    double y0;
-    struct genericsingularity *next;
-    int chart;
+    double x0{};
+    double y0{};
+    struct genericsingularity *next{};
+    int chart{};
 
     genericsingularity() : next(nullptr){};
 };
 
 struct saddle {
-    double x0;
-    double y0;
-    struct saddle *next_saddle;
-    int chart;
+    double x0{};
+    double y0{};
+    struct saddle *next_saddle{};
+    int chart{};
 
-    double epsilon;
-    bool notadummy;
+    double epsilon{};
+    bool notadummy{};
 
-    struct sep *separatrices;
-    struct term2 *vector_field[2]; // vector field {xdot,ydot}
-    double a11, a12, a21, a22;     // transformation matrix
+    struct sep *separatrices{};
+    struct term2 *vector_field[2]{}; // vector field {xdot,ydot}
+    double a11{}, a12{}, a21{}, a22{};     // transformation matrix
 
     saddle() : next_saddle(nullptr), separatrices(nullptr){};
 };
 
 struct semi_elementary {
-    double x0;
-    double y0;
-    struct semi_elementary *next_se;
-    int chart;
+    double x0{};
+    double y0{};
+    struct semi_elementary *next_se{};
+    int chart{};
 
-    double epsilon;
-    bool notadummy;
+    double epsilon{};
+    bool notadummy{};
 
-    struct sep *separatrices;      // center sep (t,f(t)), sep (g(t),t)
-    struct term2 *vector_field[2]; // vector field
-    double a11, a12, a21, a22;     // transformation matrix
+    struct sep *separatrices{};      // center sep (t,f(t)), sep (g(t),t)
+    struct term2 *vector_field[2]{}; // vector field
+    double a11{}, a12{}, a21{}, a22{};     // transformation matrix
 
-    int type; // type of semi-elementary point
+    int type{}; // type of semi-elementary point
 
     semi_elementary() : next_se(nullptr), separatrices(nullptr){};
 };
 
 struct degenerate {
-    double x0;
-    double y0;
-    struct degenerate *next_de;
-    int chart;
+    double x0{};
+    double y0{};
+    struct degenerate *next_de{};
+    int chart{};
 
-    double epsilon;
-    bool notadummy;
+    double epsilon{};
+    bool notadummy{};
 
-    struct blow_up_points *blow_up;
+    struct blow_up_points *blow_up{};
 
     degenerate() : next_de(nullptr), blow_up(nullptr){};
 };
 
 struct node {
-    double x0;
-    double y0;
-    struct node *next_node;
-    int chart;
+    double x0{};
+    double y0{};
+    struct node *next_node{};
+    int chart{};
 
-    int stable;
+    int stable{};
 
     node() : next_node(nullptr){};
 };
 
 struct strong_focus {
-    double x0;
-    double y0;
-    struct strong_focus *next_sf;
-    int chart;
+    double x0{};
+    double y0{};
+    struct strong_focus *next_sf{};
+    int chart{};
 
-    int stable;
+    int stable{};
 
     strong_focus() : next_sf(nullptr){};
 };
 
 struct weak_focus {
-    double x0;
-    double y0;
-    struct weak_focus *next_wf;
-    int chart;
+    double x0{};
+    double y0{};
+    struct weak_focus *next_wf{};
+    int chart{};
 
-    int type;
+    int type{};
 
     weak_focus() : next_wf(nullptr){};
 };
@@ -329,33 +329,33 @@ class QVFStudy : public QObject
 
     // general information
 
-    int typeofstudy_;
+    int typeofstudy_{};
     TYPEOFVIEWS typeofview_; // TYPEOFVIEW_PLANE or TYPEOFVIEW_SPHERE
-    int p_;
-    int q_;
-    bool plweights_; // true if p<>1 or q<>1; false if p=q=1
+    int p_{};
+    int q_{};
+    bool plweights_{}; // true if p<>1 or q<>1; false if p=q=1
 
-    double double_p_;         // shortcuts: = (double)p
-    double double_q_;         // = (double)q
-    double double_p_plus_q_;  // = (double)(p+q)
-    double double_p_minus_1_; // = (double)(p-1)
-    double double_q_minus_1_; // = (double)(q-1)
-    double double_q_minus_p_; // = (double)(q-p)
+    double double_p_{};         // shortcuts: = (double)p
+    double double_q_{};         // = (double)q
+    double double_p_plus_q_{};  // = (double)(p+q)
+    double double_p_minus_1_{}; // = (double)(p-1)
+    double double_q_minus_1_{}; // = (double)(q-1)
+    double double_q_minus_p_{}; // = (double)(q-p)
 
-    double xmin_, xmax_, ymin_, ymax_; // in case of local study
-    bool singinf_;
-    int dir_vec_field_;
+    double xmin_{}, xmax_{}, ymin_{}, ymax_{}; // in case of local study
+    bool singinf_{};
+    int dir_vec_field_{};
 
     QString lasterror_;
 
     // vector field in various charts
 
-    P4POLYNOM2 f_vec_field_[2];
-    P4POLYNOM2 vec_field_U1_[2];
-    P4POLYNOM2 vec_field_U2_[2];
-    P4POLYNOM2 vec_field_V1_[2];
-    P4POLYNOM2 vec_field_V2_[2];
-    P4POLYNOM3 vec_field_C_[2];
+    P4POLYNOM2 f_vec_field_[2]{};
+    P4POLYNOM2 vec_field_U1_[2]{};
+    P4POLYNOM2 vec_field_U2_[2]{};
+    P4POLYNOM2 vec_field_V1_[2]{};
+    P4POLYNOM2 vec_field_V2_[2]{};
+    P4POLYNOM3 vec_field_C_[2]{};
 
     // singular points and their properties:
 
@@ -368,13 +368,13 @@ class QVFStudy : public QObject
 
     // Greatest common factor if present:
 
-    P4POLYNOM2 gcf_;
-    P4POLYNOM2 gcf_U1_;
-    P4POLYNOM2 gcf_U2_;
-    P4POLYNOM2 gcf_V1_;
-    P4POLYNOM2 gcf_V2_;
-    P4POLYNOM3 gcf_C_;
-    P4ORBIT gcf_points_;
+    P4POLYNOM2 gcf_{};
+    P4POLYNOM2 gcf_U1_{};
+    P4POLYNOM2 gcf_U2_{};
+    P4POLYNOM2 gcf_V1_{};
+    P4POLYNOM2 gcf_V2_{};
+    P4POLYNOM3 gcf_C_{};
+    P4ORBIT gcf_points_{};
 
     // curves
     std::vector<curves> curve_vector_;
@@ -388,24 +388,24 @@ class QVFStudy : public QObject
 
     // ------ Configuration
 
-    int config_lc_value_;
-    double config_hma_;
-    double config_hmi_;
-    double config_step_;
-    double config_currentstep_;
-    double config_tolerance_;
-    double config_projection_;
-    int config_intpoints_;
-    int config_lc_numpoints_;
-    bool config_dashes_;
-    bool config_kindvf_; // true for original VF, false for reduced
+    int config_lc_value_{};
+    double config_hma_{};
+    double config_hmi_{};
+    double config_step_{};
+    double config_currentstep_{};
+    double config_tolerance_{};
+    double config_projection_{};
+    int config_intpoints_{};
+    int config_lc_numpoints_{};
+    bool config_dashes_{};
+    bool config_kindvf_{}; // true for original VF, false for reduced
 
     // run-time when plotting
 
     orbits *current_orbit_;
     orbits *current_lim_cycle_;
 
-    double selected_ucoord_[2];
+    double selected_ucoord_[2]{};
     saddle *selected_saddle_point_;
     semi_elementary *selected_se_point_;
     degenerate *selected_de_point_;
