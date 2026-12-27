@@ -286,10 +286,14 @@ void prod_poly(poly *f, poly *g)
         }
         delete_poly(w2);
     } else {
-        delete_poly(f);
-        /* we must return the zero poly and not a empty list !! */
-        f = new poly;
-        f->next_poly = nullptr;
+        /* the product is zero: drop the terms, keep the head the caller holds */
+        while (f->next_poly != nullptr) {
+            w1 = f->next_poly;
+            f->next_poly = w1->next_poly;
+            mpfr_clear(w1->re);
+            mpfr_clear(w1->im);
+            delete w1;
+        }
     }
 }
 

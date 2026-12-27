@@ -194,6 +194,7 @@ int main(int argc, char *argv[])
         fp = fopen(file_name, "r");
         if (fp == nullptr) {
             perror(file_name);
+            fclose(fp2);
             exit(-3);
         }
 

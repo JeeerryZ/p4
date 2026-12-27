@@ -259,13 +259,9 @@ void prod_poly(poly volatile *f, poly volatile *g)
         }
         delete_poly(&w2);
     } else {
-        delete_poly(&f);
-        /* we must return the zero poly and not a empty list !! */
-        f = new poly;
-        f->degz = 0;
-        f->degzb = 0;
-        f->re = 0;
-        f->im = 0;
+        /* the product is zero: drop the terms, keep the head the caller holds */
+        poly volatile *terms = f->next_poly;
+        delete_poly(&terms);
         f->next_poly = nullptr;
     }
 }

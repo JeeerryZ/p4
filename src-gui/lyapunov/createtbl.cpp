@@ -25,6 +25,7 @@
 #include <string.h>
 
 #include <filesystem>
+#include <memory>
 #include <string>
 
 // --------------------------------------------------------------------------
@@ -34,8 +35,6 @@
 void create_sum(int k)
 {
     int i;
-    FILE *fp1;
-    FILE *fp2;
     char file_name[PATH_LEN];
     char s[DIM2];
 
@@ -50,7 +49,8 @@ void create_sum(int k)
         stored = std::string{dir} + "/sumtables/" + table;
     }
 
-    fp1 = fopen(s2.c_str(), "w");
+    using File = std::unique_ptr<FILE, int (*)(FILE *)>;
+    File fp1{fopen(s2.c_str(), "w"), &fclose};
     if (fp1 == nullptr) {
         printf("Cannot create sumtables.  Please check installation.\n");
         perror(s2.c_str());
@@ -59,21 +59,20 @@ void create_sum(int k)
     for (i = 1; i < k; i++) {
         // check if table (k-i) exist.  If not create the table
         check_sum(file_name, k - i);
-        fp2 = fopen(file_name, "r");
+        const File fp2{fopen(file_name, "r"), &fclose};
         if (fp2 == nullptr) {
             perror(file_name);
             exit(-2);
         }
         do {
-            if (fscanf(fp2, "%199s", s) != 1)
+            if (fscanf(fp2.get(), "%199s", s) != 1)
                 break;
-            if (!feof(fp2))
-                fprintf(fp1, "%d,%s\n", i, s);
-        } while (!feof(fp2));
-        fclose(fp2);
+            if (!feof(fp2.get()))
+                fprintf(fp1.get(), "%d,%s\n", i, s);
+        } while (!feof(fp2.get()));
     }
-    fprintf(fp1, "%d\n", k);
-    fclose(fp1);
+    fprintf(fp1.get(), "%d\n", k);
+    fp1.reset(); // flush and close before the table is copied
 
     if (!stored.empty()) {
         namespace fs = std::filesystem;
