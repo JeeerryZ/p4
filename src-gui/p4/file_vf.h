@@ -127,6 +127,9 @@ class QInputVF : public QObject
     void getDataFromDlg();
 
     bool load();
+    // Refuses, and says why, anything that must not reach a Maple script.
+    // `extra` is a curve or isocline expression about to be evaluated.
+    bool checkExpressions(const QString &extra = QString());
     bool save();
     void reset();
     bool checkevaluated();

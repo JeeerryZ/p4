@@ -192,6 +192,9 @@ void QIsoclinesDlg::onBtnEvaluate(void)
                                g_ThisVF->xdot_ + ")";
     }
 
+    if (!g_ThisVF->checkExpressions(g_ThisVF->isoclines_))
+        return;
+
     // FIRST: create filename_vecisoclines.tab for transforming the isoclines
     // QString to a list of P4POLYNOM2
     // Same guard as the Curves panel: pressing Evaluate again while a run is

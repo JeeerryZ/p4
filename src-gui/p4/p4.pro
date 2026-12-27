@@ -63,6 +63,7 @@ SOURCES += win_view.cpp \
     p4settings.cpp \
     math_separatrice.cpp \
     math_polynom.cpp \
+    math_exprcheck.cpp \
     math_p4.cpp \
     math_orbits.cpp \
     math_numerics.cpp \
@@ -103,6 +104,7 @@ HEADERS += win_view.h \
     win_curve.h \
     win_about.h \
     p4application.h \
+    math_exprcheck.h \
     math_p4.h \
     file_vf.h \
     custom.h \

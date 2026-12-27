@@ -182,6 +182,9 @@ void QCurveDlg::onBtnEvaluate()
     }
     g_ThisVF->curve_ = edt_curve_->text().trimmed();
 
+    if (!g_ThisVF->checkExpressions(g_ThisVF->curve_))
+        return;
+
     // FIRST: create filename_veccurve.tab for transforming the curve QString to
     // a list of P4POLYNOM2
     // Both buttons stay down until Maple has written the table.  Pressing

@@ -523,7 +523,8 @@ void QFindDlg::onBtnEval()
         g_ThisVF->evaluated_ = false;
         g_ThisVF->evaluating_ = false;
 
-        g_ThisVF->prepare();
+        if (g_ThisVF->checkExpressions())
+            g_ThisVF->prepare();
     } else {
         g_ThisVF->evaluated_ = false;
         g_ThisVF->evaluating_ = true;

@@ -19,6 +19,10 @@
 
 #include "file_vf.h"
 
+#include "math_exprcheck.h"
+
+#include <QMessageBox>
+
 #include "file_paths.h"
 #include "main.h"
 #include "math_p4.h"
@@ -289,6 +293,52 @@ bool QInputVF::load(void)
     changed_ = false;
     evaluated_ = checkevaluated();
     return true;
+}
+
+// -----------------------------------------------------------------------
+//                  CHECKEXPRESSIONS
+// -----------------------------------------------------------------------
+bool QInputVF::checkExpressions(const QString &extra)
+{
+    QString problem;
+    const auto check = [&problem](const QString &what, const QString &expr) {
+        if (!problem.isEmpty())
+            return;
+        const QString why{p4ExpressionError(expr)};
+        if (!why.isEmpty())
+            problem = what + ": " + why;
+    };
+
+    // every file name in the script is derived from this one and written
+    // between double quotes
+    if (getfilename().contains('"') || getfilename().contains('\n'))
+        problem = "the file name contains a quote or a line break";
+
+    check("x'", xdot_);
+    check("y'", ydot_);
+    check("common factor", gcf_);
+    check("x0", x0_);
+    check("y0", y0_);
+    check("epsilon", epsilon_);
+    check("curve", extra);
+
+    for (int i = 0; i < numparams_ && i < MAXNUMPARAMS; ++i) {
+        if (parlabel_[i].isEmpty())
+            continue;
+        if (!p4IsParameterLabel(parlabel_[i]) && problem.isEmpty())
+            problem = QString("\"%1\" is not a parameter name").arg(parlabel_[i]);
+        check("parameter " + parlabel_[i], parvalue_[i]);
+    }
+
+    if (problem.isEmpty())
+        return true;
+
+    if (g_cmdLine_AutoExit)
+        std::fprintf(stderr, "p4: %s\n", qPrintable(problem));
+    else
+        QMessageBox::warning(nullptr, "P4",
+                             "This input cannot be evaluated.\n\n" + problem);
+    return false;
 }
 
 // -----------------------------------------------------------------------
@@ -1294,6 +1344,16 @@ void QInputVF::evaluate(void)
 
     // possible clean up after last GCF evaluation
     disposeEvalProcess();
+
+    if (!checkExpressions()) {
+        if (g_cmdLine_AutoExit) {
+            g_p4app->requestExit(1);
+        } else {
+            processfailed_ = true;
+            g_p4app->signalEvaluated(-1);
+        }
+        return;
+    }
 
     prepare();
 
