@@ -19,6 +19,8 @@
 
 #include "win_plot.h"
 
+#include "win_main.h"
+
 #include "custom.h"
 #include "file_vf.h"
 #include "main.h"
@@ -356,22 +358,19 @@ QPlotWnd::~QPlotWnd()
 
 void QPlotWnd::onSaveSignal()
 {
-    QString fname = g_ThisVF->getbarefilename().append(".conf");
-    QSettings settings(fname, QSettings::NativeFormat);
-    settings.setValue("QPlotWnd/size", size());
-    settings.setValue("QPlotWnd/pos", pos());
+    QSettings settings(p4ConfPath(), QSettings::IniFormat);
+    settings.setValue("QPlotWnd/geometry", saveGeometry());
     settings.setValue("QPlotWnd/numZooms", numZooms_);
     settings.setValue("QPlotWnd/allSeps",flagAllSepsPlotted_);
 }
 
 void QPlotWnd::onLoadSignal()
 {
-    QString fname = g_ThisVF->getbarefilename().append(".conf");
-    QSettings settings(fname, QSettings::NativeFormat);
-    resize(settings.value("QPlotWnd/size").toSize());
-    move(settings.value("QPlotWnd/pos").toPoint());
+    QSettings settings(p4ConfPath(), QSettings::IniFormat);
+    restoreWindowGeometry(this, settings, "QPlotWnd/geometry");
 
-    numZooms_ = settings.value("QPlotWnd/numZooms").toInt();
+    // the count comes from a file that travels with the vector field
+    numZooms_ = qBound(0, settings.value("QPlotWnd/numZooms").toInt(), 32);
     if (numZooms_ != 0) {
         for (int i = 1; i <= numZooms_; i++) {
             QString zoomName = QString("QZoomWnd%1").arg(i);
@@ -387,8 +386,7 @@ void QPlotWnd::onLoadSignal()
             thiszoom->show();
             thiszoom->raise();
             thiszoom->adjustHeight();
-            thiszoom->resize(settings.value("size").toSize());
-            thiszoom->move(settings.value("pos").toPoint());
+            restoreWindowGeometry(thiszoom, settings, "geometry");
             zoomWindows_.push_back(std::shared_ptr<QZoomWnd>(thiszoom));
             settings.endGroup();
         }
@@ -570,6 +568,10 @@ void QPlotWnd::onBtnPrint(void)
 
     if (result != P4PRINT_NONE) {
         if (result == P4PRINT_DEFAULT || result == -P4PRINT_DEFAULT) {
+            // created on first use: constructing a QPrinter makes Windows contact
+            // the default printer, which pops up a window for a network one
+            if (g_p4printer == nullptr)
+                g_p4printer = new QPrinter(QPrinter::PrinterResolution);
             g_p4printer->setResolution(res);
 
             QPrintDialog dialog(g_p4printer, this);

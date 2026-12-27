@@ -126,6 +126,7 @@ static bool currentDirIsUsable(void)
     return probe.open();
 }
 
+#ifndef P4_NO_MAIN // tests/ links the application sources with its own main()
 int main(int argc, char *argv[])
 {
     int returnvalue;
@@ -180,7 +181,6 @@ int main(int argc, char *argv[])
 
     v = readP4Settings();
 
-    g_p4printer = new QPrinter(QPrinter::PrinterResolution);
     g_p4smallicon = new QPixmap();
     if (!g_p4smallicon->load(":/help/p4smallicon.png")) {
         delete g_p4smallicon;
@@ -244,6 +244,7 @@ int main(int argc, char *argv[])
     g_p4app = nullptr;
     return returnvalue;
 }
+#endif
 
 // -----------------------------------------------------------------------
 //                          SETP4WINDOWTITLE

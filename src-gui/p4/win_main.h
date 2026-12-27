@@ -20,6 +20,7 @@
 #ifndef WIN_MAIN_H
 #define WIN_MAIN_H
 
+#include <QSettings>
 #include <QBoxLayout>
 #include <QCloseEvent>
 #include <QLineEdit>
@@ -119,5 +120,9 @@ class QStartDlg : public QWidget
 };
 
 extern QStartDlg *g_p4stardlg;
+
+QString p4ConfPath(void);
+void restoreWindowGeometry(QWidget *w, const QSettings &settings,
+                           const QString &key);
 
 #endif /* WIN_MAIN_H */

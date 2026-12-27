@@ -19,6 +19,8 @@
 
 #include "win_zoom.h"
 
+#include "win_main.h"
+
 #include "custom.h"
 #include "file_vf.h"
 #include "main.h"
@@ -101,17 +103,15 @@ QZoomWnd::~QZoomWnd()
 
 void QZoomWnd::onSaveSignal()
 {
-    QSettings settings(g_ThisVF->getbarefilename().append(".conf"),
-                       QSettings::NativeFormat);
-    settings.beginGroup(QString("QZoomWnd").arg(zoomid_));
+    QSettings settings(p4ConfPath(), QSettings::IniFormat);
+    settings.beginGroup(QString("QZoomWnd%1").arg(zoomid_));
     settings.setValue("id", zoomid_);
     settings.setValue("x1", x1_);
     settings.setValue("y1", y1_);
     settings.setValue("x2", x2_);
     settings.setValue("y2", y2_);
 
-    settings.setValue("size", size());
-    settings.setValue("pos", pos());
+    settings.setValue("geometry", saveGeometry());
     settings.endGroup();
 }
 
@@ -178,6 +178,10 @@ void QZoomWnd::onBtnPrint(void)
 
     if (result != P4PRINT_NONE) {
         if (result == P4PRINT_DEFAULT || result == -P4PRINT_DEFAULT) {
+            // created on first use: constructing a QPrinter makes Windows contact
+            // the default printer, which pops up a window for a network one
+            if (g_p4printer == nullptr)
+                g_p4printer = new QPrinter(QPrinter::PrinterResolution);
             g_p4printer->setResolution(res);
             QPrintDialog dialog(g_p4printer, this);
             if (!dialog.exec())

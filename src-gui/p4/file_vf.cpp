@@ -374,11 +374,6 @@ bool QInputVF::checkevaluated(void)
 // -----------------------------------------------------------------------
 bool QInputVF::save(void)
 {
-    QString confPath =
-        QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) +
-        QDir::separator() + QFileInfo(filename_.trimmed()).baseName() + ".conf";
-    QSettings settings(confPath, QSettings::NativeFormat);
-    settings.clear();
     emit saveSignal();
 
     FILE *fp;

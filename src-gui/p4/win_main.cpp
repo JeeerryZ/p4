@@ -177,28 +177,40 @@ QStartDlg::QStartDlg(const QString &autofilename) : QWidget()
     setP4WindowTitle(this, cap);
 }
 
+// The per-vector-field layout file. IniFormat, not NativeFormat: the latter
+// writes to the registry on Windows and to a plist on macOS, so no .conf ever
+// appeared next to the vector field.
+QString p4ConfPath(void)
+{
+    return g_ThisVF->getbarefilename().append(".conf");
+}
+
+// Restores a geometry only when one was stored; a missing key would otherwise
+// collapse the window into the corner of the screen.
+void restoreWindowGeometry(QWidget *w, const QSettings &settings,
+                           const QString &key)
+{
+    const QByteArray geometry = settings.value(key).toByteArray();
+    if (w != nullptr && !geometry.isEmpty())
+        w->restoreGeometry(geometry);
+}
+
 void QStartDlg::onSaveSignal()
 {
-    QString confPath =
-        QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) +
-        QDir::separator() +
-        QFileInfo(g_ThisVF->filename_.trimmed()).baseName() + ".conf";
-    QSettings settings(confPath, QSettings::NativeFormat);
+    QSettings settings(p4ConfPath(), QSettings::IniFormat);
     settings.beginGroup("QStartDlg");
 
-    settings.setValue("pos", pos());
-    settings.setValue("size", size());
+    settings.setValue("geometry", saveGeometry());
 
     if (viewInfiniteWindow_ != nullptr) {
         settings.setValue("viewInfiniteWindow", true);
-        settings.setValue("viewInfiniteWindow-pos", viewInfiniteWindow_->pos());
-        settings.setValue("viewInfiniteWindow-size",
-                          viewInfiniteWindow_->size());
+        settings.setValue("viewInfiniteWindow-geometry",
+                          viewInfiniteWindow_->saveGeometry());
     }
     if (viewFiniteWindow_ != nullptr) {
         settings.setValue("viewFiniteWindow", true);
-        settings.setValue("viewFiniteWindow-pos", viewFiniteWindow_->pos());
-        settings.setValue("viewFiniteWindow-size", viewFiniteWindow_->size());
+        settings.setValue("viewFiniteWindow-geometry",
+                          viewFiniteWindow_->saveGeometry());
     }
     if (plotWindow_ != nullptr)
         settings.setValue("plotWindow", true);
@@ -211,13 +223,9 @@ void QStartDlg::onLoadSignal()
 {
     addToRecentFiles(g_ThisVF->filename_);
 
-    QSettings settings(g_ThisVF->getbarefilename().append(".conf"),
-                       QSettings::NativeFormat);
+    QSettings settings(p4ConfPath(), QSettings::IniFormat);
     settings.beginGroup("QStartDlg");
-    if (settings.contains("size"))
-        resize(settings.value("size").toSize());
-    if (settings.contains("pos"))
-        move(settings.value("pos").toPoint());
+    restoreWindowGeometry(this, settings, "geometry");
     if (settings.value("plotWindow").toBool()) {
         if (plotWindow_ != nullptr)
             plotWindow_->show();
@@ -232,10 +240,8 @@ void QStartDlg::onLoadSignal()
             viewInfiniteWindow_ = nullptr;
         }
         onViewInfinite();
-        viewInfiniteWindow_->resize(
-            settings.value("viewInfiniteWindow-size").toSize());
-        viewInfiniteWindow_->move(
-            settings.value("viewInfiniteWindow-pos").toPoint());
+        restoreWindowGeometry(viewInfiniteWindow_, settings,
+                              "viewInfiniteWindow-geometry");
     }
     if (settings.value("viewFiniteWindow").toBool()) {
         if (viewFiniteWindow_ != nullptr) {
@@ -243,10 +249,8 @@ void QStartDlg::onLoadSignal()
             viewFiniteWindow_ = nullptr;
         }
         onViewFinite();
-        viewFiniteWindow_->resize(
-            settings.value("viewFiniteWindow-size").toSize());
-        viewFiniteWindow_->move(
-            settings.value("viewFiniteWindow-pos").toPoint());
+        restoreWindowGeometry(viewFiniteWindow_, settings,
+                              "viewFiniteWindow-geometry");
     }
     settings.endGroup();
 }
