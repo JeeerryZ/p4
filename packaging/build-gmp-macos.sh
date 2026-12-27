@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds and tests static GMP and MPFR for the architecture of this machine.
-# Never cross-built: the x86_64 library fails its tests under Rosetta 2.
+# Built natively, so that "make check" tests what will be shipped.
 # Usage: build-gmp-macos.sh <install prefix>
 set -euo pipefail
 
@@ -24,13 +24,17 @@ triple=$arch
 [ "$arch" = arm64 ] && triple=aarch64
 # The generic triple keeps GMP from tuning itself for the CPU of this machine,
 # which older Macs may not have.
+# On Intel the assembly routines of GMP 6.3.0, configured this way, abort or
+# loop in "make check" with Apple clang: use the C code there.
+asm=
+[ "$arch" = x86_64 ] && asm=--disable-assembly
 target="--build=$triple-apple-darwin --host=$triple-apple-darwin"
 cc="clang -mmacosx-version-min=12.0"
 
 mkdir gmp
 (cd gmp &&
     ../gmp-6.3.0/configure --prefix="$prefix" --disable-shared --with-pic \
-        $target CC="$cc" CFLAGS=-O2 &&
+        $asm $target CC="$cc" CFLAGS=-O2 &&
     make -j"$jobs" && make check -j"$jobs" && make install)
 
 mkdir mpfr
