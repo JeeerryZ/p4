@@ -10,25 +10,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  # One universal (Apple Silicon + Intel) build, made natively on Apple Silicon.
+  # Homebrew only ships one architecture, so Qt comes from the official
+  # universal binaries and GMP/MPFR are built from source.
   build:
-    # Apple Silicon only.  The Intel leg cross-built through Rosetta 2 and
-    # needed its own Rosetta-native Homebrew at /usr/local, which had to
-    # build most of its dependencies from source: it ran for the best part
-    # of an hour and failed often enough to be useless as a release gate.
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15    # Apple Silicon (ARM64), native build
-            arch: arm64
-            brew_prefix: /opt/homebrew
-            arch_prefix: ""
-
-    runs-on: ${{ matrix.runner }}
-
+    runs-on: macos-15
     steps:
       # ── Source ────────────────────────────────────────────────────────────
       - name: Checkout
@@ -37,33 +26,42 @@ jobs:
           fetch-depth: 0
 
       # ── Dependencies ──────────────────────────────────────────────────────
-      - name: Install dependencies
-        run: ${{ matrix.arch_prefix }} ${{ matrix.brew_prefix }}/bin/brew install qt gmp mpfr
+      - name: Install Qt (universal)
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: '6.9.3'
+          cache: true
+
+      - name: Restore universal GMP and MPFR
+        id: gmp
+        uses: actions/cache@v4
+        with:
+          path: gmp-universal
+          key: gmp-universal-${{ hashFiles('packaging/build-gmp-universal.sh') }}
+
+      - name: Build universal GMP and MPFR
+        if: steps.gmp.outputs.cache-hit != 'true'
+        run: |
+          /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
+          bash packaging/build-gmp-universal.sh gmp-universal
 
       # ── Build ─────────────────────────────────────────────────────────────
       - name: Configure with qmake
         run: |
-          export PATH="${{ matrix.brew_prefix }}/opt/qt/bin:$PATH"
-          ${{ matrix.arch_prefix }} qmake -r P4.pro
+          qmake -r P4.pro QMAKE_APPLE_DEVICE_ARCHS="x86_64 arm64" \
+            QMAKE_MACOSX_DEPLOYMENT_TARGET=12.0 GMP_PREFIX="$PWD/gmp-universal"
 
       - name: Compile
-        run: ${{ matrix.arch_prefix }} make -j$(sysctl -n hw.logicalcpu)
+        run: make -j$(sysctl -n hw.logicalcpu)
 
-      - name: Parser tests (AddressSanitizer and UBSan)
+      - name: Parser tests on both architectures (AddressSanitizer and UBSan)
         run: |
-          export PATH="${{ matrix.brew_prefix }}/opt/qt/bin:$PATH"
           mkdir build-tests && cd build-tests
-          qmake ../tests/tests.pro CONFIG+=sanitize CONFIG+=release
+          qmake ../tests/tests.pro CONFIG+=sanitize CONFIG+=release \
+            QMAKE_APPLE_DEVICE_ARCHS="x86_64 arm64" GMP_PREFIX="$PWD/../gmp-universal"
           make -j$(sysctl -n hw.logicalcpu)
-          QT_QPA_PLATFORM=offscreen ./p4tests
-
-      - name: Verify build architecture
-        run: |
-          actual=$(lipo -archs build/p4/p4)
-          if [ "$actual" != "${{ matrix.arch }}" ]; then
-            echo "Expected ${{ matrix.arch }}, got: $actual"
-            exit 1
-          fi
+          QT_QPA_PLATFORM=offscreen arch -arm64 ./p4tests
+          QT_QPA_PLATFORM=offscreen arch -x86_64 ./p4tests
 
       # ── Assemble .app bundle ──────────────────────────────────────────────
       # p4 is built as a plain Unix binary (CONFIG -= app_bundle in p4.pro).
@@ -71,8 +69,6 @@ jobs:
       # then place the helper binaries alongside p4 inside Contents/MacOS/.
       - name: Wrap in .app and deploy Qt frameworks
         run: |
-          export PATH="${{ matrix.brew_prefix }}/opt/qt/bin:$PATH"
-
           mkdir -p P4.app/Contents/MacOS P4.app/Contents/Resources
           cp build/p4/p4 P4.app/Contents/MacOS/
 
@@ -130,7 +126,7 @@ jobs:
              build/separatrice/separatrice \
              P4.app/Contents/MacOS/
 
-          ${{ matrix.arch_prefix }} macdeployqt P4.app \
+          macdeployqt P4.app \
             -executable=P4.app/Contents/MacOS/lyapunov \
             -executable=P4.app/Contents/MacOS/lyapunov_mpf \
             -executable=P4.app/Contents/MacOS/separatrice
@@ -144,34 +140,41 @@ jobs:
           mkdir -p P4.app/Contents/MacOS/sumtables
 
       # ── Verification ─────────────────────────────────────────────────
-      - name: Verify the bundle is self-contained
+      - name: Verify the bundle is self-contained and universal
         run: |
-          # Nothing inside the bundle may reference Homebrew: those paths do
-          # not exist on a user machine.  Only system libraries and
-          # @rpath/@executable_path/@loader_path references are acceptable.
+          # Nothing inside the bundle may reference Homebrew or the build
+          # machine, and every binary and library must carry both architectures.
           bad=0
-          for bin in P4.app/Contents/MacOS/*; do
-            [ -f "$bin" ] || continue
+          count=0
+          while IFS= read -r -d '' bin; do
+            file -b "$bin" | grep -q 'Mach-O' || continue
+            count=$((count + 1))
+            if ! lipo "$bin" -verify_arch x86_64 arm64; then
+              echo "$bin has only: $(lipo -archs "$bin")"
+              bad=1
+            fi
             refs=$(otool -L "$bin" | tail -n +2 | awk '{print $1}' |
-                   grep -E '^(/opt/homebrew|/usr/local)' || true)
+                   grep -E '^(/opt/homebrew|/usr/local|/Users/)' || true)
             if [ -n "$refs" ]; then
-              echo "$bin still references Homebrew:"
+              echo "$bin references files outside the bundle:"
               echo "$refs" | sed 's|^|    |'
               bad=1
             fi
-          done
-          if [ "$bad" != 0 ]; then
-            echo "::error::the macOS bundle is not self-contained"
+          done < <(find P4.app -type f -print0)
+          echo "$count Mach-O files checked"
+          if [ "$bad" != 0 ] || [ "$count" -lt 4 ]; then
+            echo "::error::the macOS bundle is not self-contained and universal"
             exit 1
           fi
-          echo "No Homebrew references remain in the bundle."
+
+      - name: Smoke test (Apple Silicon)
+        run: bash packaging/smoke-macos.sh P4.app .
 
       # ── Create DMG ────────────────────────────────────────────────────────
       - name: Create DMG
         run: |
-          ${{ matrix.arch_prefix }} ${{ matrix.brew_prefix }}/bin/brew install create-dmg
-
-          ${{ matrix.arch_prefix }} ${{ matrix.brew_prefix }}/bin/create-dmg \
+          brew install create-dmg
+          create-dmg \
             --volname "P4" \
             --volicon "help/p4smallicon.png" \
             --window-size 540 360 \
@@ -179,21 +182,46 @@ jobs:
             --icon "P4.app" 180 160 \
             --app-drop-link 360 160 \
             --hide-extension "P4.app" \
-            P4-macOS-${{ matrix.arch }}.dmg \
+            P4-macOS-universal.dmg \
             P4.app
 
-      # ── Artifacts ─────────────────────────────────────────────────────────
       - name: Upload DMG as artifact
         uses: actions/upload-artifact@v4
         with:
-          name: P4-macOS-${{ matrix.arch }}
-          path: P4-macOS-${{ matrix.arch }}.dmg
+          name: P4-macOS-universal
+          path: P4-macOS-universal.dmg
           retention-days: 30
 
-      # On a version tag (1.2.3), attach the DMG to a GitHub Release
+  # The same DMG on a real Intel machine, which has neither Qt nor the build tree
+  verify-intel:
+    needs: build
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: P4-macOS-universal
+      - name: Smoke test (Intel)
+        run: |
+          hdiutil attach P4-macOS-universal.dmg -mountpoint "$PWD/mnt" -nobrowse
+          cp -R mnt/P4.app .
+          hdiutil detach "$PWD/mnt"
+          bash packaging/smoke-macos.sh P4.app .
+
+  # On a version tag (1.2.3), attach the DMG to a GitHub Release
+  release:
+    needs: [build, verify-intel]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: P4-macOS-universal
       - name: Attach DMG to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: P4-macOS-${{ matrix.arch }}.dmg
+          files: P4-macOS-universal.dmg
           body_path: CHANGES.md

@@ -1,3 +1,11 @@
+# P4 7.5.1
+
+*December 2026*
+
+The macOS download is now one universal package, `P4-macOS-universal.dmg`, that
+runs natively on Apple Silicon and on Intel Macs (macOS 12 or later). Nothing
+else changed from 7.5.0.
+
 # P4 7.5.0
 
 *December 2026*

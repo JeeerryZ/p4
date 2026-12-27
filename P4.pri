@@ -31,37 +31,40 @@ unix:!macx {
 }
 
 macx {
-    # Probe Homebrew, preferring the prefix matching Qt's own target
-    # architecture first — a Rosetta (x86_64) build must not pick up the
-    # native arm64 Homebrew at /opt/homebrew (or vice versa), or the linker
-    # fails with "found architecture 'arm64', required architecture
-    # 'x86_64'" (or the reverse).
-    contains(QT_ARCH, x86_64) {
-        HB_PREFIX_1 = /usr/local
-        HB_PREFIX_2 = /opt/homebrew
-    } else {
-        HB_PREFIX_1 = /opt/homebrew
-        HB_PREFIX_2 = /usr/local
-    }
+    # A GMP_PREFIX given to qmake wins: CI passes static universal libraries.
+    isEmpty(GMP_PREFIX) {
+        # Probe Homebrew, preferring the prefix matching Qt's own target
+        # architecture first — a Rosetta (x86_64) build must not pick up the
+        # native arm64 Homebrew at /opt/homebrew (or vice versa), or the linker
+        # fails with "found architecture 'arm64', required architecture
+        # 'x86_64'" (or the reverse).
+        contains(QT_ARCH, x86_64) {
+            HB_PREFIX_1 = /usr/local
+            HB_PREFIX_2 = /opt/homebrew
+        } else {
+            HB_PREFIX_1 = /opt/homebrew
+            HB_PREFIX_2 = /usr/local
+        }
 
-    exists($$HB_PREFIX_1/include/gmp.h) {
-        GMP_PREFIX = $$HB_PREFIX_1
-    } else:exists($$HB_PREFIX_2/include/gmp.h) {
-        GMP_PREFIX = $$HB_PREFIX_2
-    } else {
-        GMP_PREFIX = /usr
+        exists($$HB_PREFIX_1/include/gmp.h) {
+            GMP_PREFIX = $$HB_PREFIX_1
+        } else:exists($$HB_PREFIX_2/include/gmp.h) {
+            GMP_PREFIX = $$HB_PREFIX_2
+        } else {
+            GMP_PREFIX = /usr
+        }
+        exists($$HB_PREFIX_1/opt/qt/lib) {
+            QMAKE_LFLAGS   += -L$$HB_PREFIX_1/opt/qt/lib
+            QMAKE_CXXFLAGS += -I$$HB_PREFIX_1/opt/qt/include
+        } else:exists($$HB_PREFIX_2/opt/qt/lib) {
+            QMAKE_LFLAGS   += -L$$HB_PREFIX_2/opt/qt/lib
+            QMAKE_CXXFLAGS += -I$$HB_PREFIX_2/opt/qt/include
+        }
     }
     GMP_LIBS        = -L$$GMP_PREFIX/lib -lgmp
-    GMP_MPFR_LIBS   = -L$$GMP_PREFIX/lib -lgmp -lmpfr
+    # -lmpfr first: static libraries are resolved left to right
+    GMP_MPFR_LIBS   = -L$$GMP_PREFIX/lib -lmpfr -lgmp
     GMP_INCLUDEPATH = $$GMP_PREFIX/include
-
-    exists($$HB_PREFIX_1/opt/qt/lib) {
-        QMAKE_LFLAGS   += -L$$HB_PREFIX_1/opt/qt/lib
-        QMAKE_CXXFLAGS += -I$$HB_PREFIX_1/opt/qt/include
-    } else:exists($$HB_PREFIX_2/opt/qt/lib) {
-        QMAKE_LFLAGS   += -L$$HB_PREFIX_2/opt/qt/lib
-        QMAKE_CXXFLAGS += -I$$HB_PREFIX_2/opt/qt/include
-    }
 }
 
 win32 {

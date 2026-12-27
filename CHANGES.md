@@ -1,3 +1,7 @@
+**7.5.1:** the macOS download is now a single universal package,
+`P4-macOS-universal.dmg`, for Apple Silicon and Intel Macs. Nothing else
+changed from 7.5.0, whose notes follow.
+
 This release also carries everything listed for 7.4.0, which was never
 published.
 

@@ -23,7 +23,7 @@ licensed separately and P4 asks for the path to it on first launch.
 |---|---|---|
 | Windows | `P4-windows-x86_64-setup.exe` | Run it. Adds a Start menu entry and an uninstaller. |
 | Windows (no installer) | `P4-windows-x86_64.zip` | Unpack anywhere and run `p4.exe`. Keep all files together. |
-| macOS (Apple Silicon) | `P4-macOS-arm64.dmg` | Open and drag P4 to Applications. |
+| macOS 12 or later (Apple Silicon and Intel) | `P4-macOS-universal.dmg` | Open and drag P4 to Applications. |
 
 The `sumtables` folder shipped next to `p4.exe` must stay there and must stay
 writable: `lyapunov` caches its summation tables in it, and if it cannot,
