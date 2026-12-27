@@ -19,6 +19,9 @@ P4SRC = $$PWD/../src-gui/p4
 INCLUDEPATH += $$P4SRC $$PWD/../src-gui
 HEADERS += $$files($$P4SRC/*.h)
 SOURCES += $$files($$P4SRC/*.cpp) tst_p4.cpp
+# leftovers of an in-source build of the application, which would be linked twice
+HEADERS -= $$files($$P4SRC/moc_*.h)
+SOURCES -= $$files($$P4SRC/moc_*.cpp) $$files($$P4SRC/qrc_*.cpp)
 RESOURCES += $$P4SRC/p4maple.qrc $$P4SRC/p4help.qrc
 LIBS += $$GMP_LIBS
 
