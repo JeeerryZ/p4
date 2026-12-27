@@ -95,6 +95,21 @@ jobs:
           make -j$(sysctl -n hw.logicalcpu)
           QT_QPA_PLATFORM=offscreen ./p4tests
 
+      # A freed node read in lyapunov_mpf gave wrong coefficients on macOS only
+      - name: Lyapunov tools under AddressSanitizer and UBSan
+        run: |
+          for dir in lyapunov lyapunov_mpf; do
+            clang++ -std=c++17 -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all \
+              -Igmp-arm64/include src-gui/$dir/*.cpp gmp-arm64/lib/libmpfr.a gmp-arm64/lib/libgmp.a \
+              -o "$RUNNER_TEMP/$dir"
+          done
+          data="$PWD/tests/data_lyap"
+          cd "$(mktemp -d)"
+          "$RUNNER_TEMP/lyapunov" "$data/in_d.txt" double.txt MAPLE
+          diff "$data/expected.txt" double.txt
+          "$RUNNER_TEMP/lyapunov_mpf" "$data/in_mpf.txt" mpf.txt MAPLE
+          diff "$data/expected.txt" mpf.txt
+
       # ── Assemble .app bundle ──────────────────────────────────────────────
       # p4 is built as a plain Unix binary (CONFIG -= app_bundle in p4.pro).
       # We wrap it in a minimal .app so macdeployqt can bundle Qt frameworks,

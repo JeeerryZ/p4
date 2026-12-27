@@ -10,8 +10,10 @@ cd "$work"
 uname -m
 
 # MPFR rounds correctly, so every architecture must print the same digits
-"$bin/lyapunov_mpf" "$data/in_mpf.txt" out.txt MAPLE
-diff "$data/expected_mpf.txt" out.txt
+"$bin/lyapunov_mpf" "$data/in_mpf.txt" mpf.txt MAPLE
+diff "$data/expected.txt" mpf.txt
+"$bin/lyapunov" "$data/in_d.txt" double.txt MAPLE
+diff "$data/expected.txt" double.txt
 
 # the window must come up and stay up
 HOME="$work" "$bin/p4" > p4.log 2>&1 &

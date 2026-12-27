@@ -1,6 +1,14 @@
-**7.5.1:** the macOS download is now a single universal package,
-`P4-macOS-universal.dmg`, for Apple Silicon and Intel Macs. Nothing else
-changed from 7.5.0, whose notes follow.
+**Mac users, please re-run weak focus studies made with "Precision" set to a
+value other than zero:** in every version up to 7.5.0 the multiprecision
+Lyapunov coefficients could be wrong on macOS. Windows gave the right values.
+
+### 7.5.1
+
+* Fixed the wrong multiprecision Lyapunov coefficients on macOS
+* The macOS download is now a single universal package,
+`P4-macOS-universal.dmg`, for Apple Silicon and Intel Macs
+
+The notes of 7.5.0 follow.
 
 This release also carries everything listed for 7.4.0, which was never
 published.

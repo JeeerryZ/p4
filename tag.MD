@@ -3,8 +3,12 @@
 *December 2026*
 
 The macOS download is now one universal package, `P4-macOS-universal.dmg`, that
-runs natively on Apple Silicon and on Intel Macs (macOS 12 or later). Nothing
-else changed from 7.5.0.
+runs natively on Apple Silicon and on Intel Macs (macOS 12 or later).
+
+**Mac users:** in every version up to 7.5.0, Lyapunov coefficients computed in
+multiprecision (a "Precision" other than zero) could be wrong, because a freed
+term was still read and macOS clears freed memory. Please re-run those weak
+focus studies. Windows gave the right values.
 
 # P4 7.5.0
 

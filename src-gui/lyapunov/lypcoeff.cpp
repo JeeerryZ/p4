@@ -241,7 +241,7 @@ double part_lyapunov_coeff(char *s, int k)
         // fprintf(stderr, "\n");
         //}
 
-        f = (poly *)malloc(sizeof(poly));
+        f = new poly;
         f->next_poly = nullptr;
         // fprintf(stderr,"degz:%d,degzb:%d, re:%g, im:%g,
         // next:%d\n",f->degz,f->degzb,f->re,f->im,f->next_poly);

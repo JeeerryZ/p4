@@ -115,9 +115,8 @@ void diff(poly *f)
             f = w;
             w = w->next_poly;
         } else {
-            delete_coeff(f);
-            f = w;
             w = w->next_poly;
+            delete_coeff(f);
         }
     }
     mpfr_clear(accu);
@@ -153,9 +152,8 @@ void G(poly *f)
             f = w;
             w = w->next_poly;
         } else {
-            delete_coeff(f);
-            f = w;
             w = w->next_poly;
+            delete_coeff(f);
         }
     }
     mpfr_clear(a);
@@ -267,7 +265,7 @@ void part_lyapunov_coeff(char *s, int k, mpfr_t *returnvalue)
             DEBUG_POLY(R[i]);
             printf( "\n");
         }
-*/ f = (poly *)malloc(sizeof(poly));
+*/ f = new poly;
         f->next_poly = nullptr;
         ins_poly(f, 0, 0, minusone, zero); /* f=-1 */
         //        printf( "f = ",i);        DEBUG_POLY(f);        printf( "\n");
