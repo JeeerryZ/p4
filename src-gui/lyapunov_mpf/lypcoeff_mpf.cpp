@@ -236,6 +236,8 @@ void part_lyapunov_coeff(char *s, int k, mpfr_t *returnvalue)
 
     for (i = 0; s[i]; i++) {
         if (s[i] == ',') {
+            // parts differ in length: "10,2" must not read the 2 as 20
+            a[j] = 0;
             R[t] =
                 find_poly(vec_field, atoi(a) + 1); /* find the homogeneus part
                                                       of degree a+1 */
@@ -251,6 +253,7 @@ void part_lyapunov_coeff(char *s, int k, mpfr_t *returnvalue)
         }
     }
     if (ok) {
+        a[j] = 0;
         R[t] = find_poly(vec_field, atoi(a) + 1);
         if (R[t] == nullptr)
             ok = 0;
