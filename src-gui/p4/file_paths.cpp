@@ -81,19 +81,14 @@ QString getDefaultP4Path(void)
         fn = fi.fileName().toLower();
 
         if (fn != "bin") {
-// error: the P4 exectuble is not stored in basepath/bin.
-// what to do???
-#ifdef Q_OS_WIN
-            f = "C:\\Program Files\\P4"; // return Windows default path
-#elif defined(Q_OS_MAC)
-            // running from a P4.app bundle (executable sits in
-            // Contents/MacOS, not a "bin" directory). /usr/local/p4 is
-            // not guaranteed to exist or be writable, so fall back to a
-            // per-user, writable location instead.
+#ifdef Q_OS_MAC
+            // a signed P4.app bundle is not writable: use a per-user location
             f = QStandardPaths::writableLocation(
                 QStandardPaths::AppLocalDataLocation);
 #else
-            f = "/usr/local/p4"; // return Linux default path
+            // the zip, the installer and dist\ put p4 next to its helpers and
+            // sumtables, wherever that directory is
+            f = QDir::toNativeSeparators(f);
 #endif
         } else
             f = QDir::toNativeSeparators(fp);
