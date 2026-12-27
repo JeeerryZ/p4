@@ -49,6 +49,14 @@ jobs:
       - name: Compile
         run: ${{ matrix.arch_prefix }} make -j$(sysctl -n hw.logicalcpu)
 
+      - name: Parser tests (AddressSanitizer and UBSan)
+        run: |
+          export PATH="${{ matrix.brew_prefix }}/opt/qt/bin:$PATH"
+          mkdir build-tests && cd build-tests
+          qmake ../tests/tests.pro CONFIG+=sanitize CONFIG+=release
+          make -j$(sysctl -n hw.logicalcpu)
+          QT_QPA_PLATFORM=offscreen ./p4tests
+
       - name: Verify build architecture
         run: |
           actual=$(lipo -archs build/p4/p4)

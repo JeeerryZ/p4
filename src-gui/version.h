@@ -29,5 +29,5 @@
 
 *************************************************************************/
 
-#define VERSION "7.4.0"
-#define VERSIONDATE "November, 2026"
+#define VERSION "7.5.0"
+#define VERSIONDATE "December, 2026"
