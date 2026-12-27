@@ -13,11 +13,39 @@ permissions:
   contents: read
 
 jobs:
-  # One universal (Apple Silicon + Intel) build, made natively on Apple Silicon.
+  # GMP and MPFR, built and tested natively on each architecture
+  gmp:
+    strategy:
+      matrix:
+        include:
+          - { runner: macos-15, arch: arm64 }
+          - { runner: macos-15-intel, arch: x86_64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore GMP and MPFR
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: gmp-${{ matrix.arch }}
+          key: gmp-${{ matrix.arch }}-${{ hashFiles('packaging/build-gmp-macos.sh') }}
+      - name: Build and test GMP and MPFR
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bash packaging/build-gmp-macos.sh gmp-${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gmp-${{ matrix.arch }}
+          path: gmp-${{ matrix.arch }}
+          retention-days: 1
+
+  # One universal (Apple Silicon + Intel) build, made on Apple Silicon.
   # Homebrew only ships one architecture, so Qt comes from the official
-  # universal binaries and GMP/MPFR are built from source.
+  # universal binaries and GMP/MPFR from the job above.
   build:
+    needs: gmp
     runs-on: macos-15
+    timeout-minutes: 45
     steps:
       # ── Source ────────────────────────────────────────────────────────────
       - name: Checkout
@@ -32,18 +60,23 @@ jobs:
           version: '6.9.3'
           cache: true
 
-      - name: Restore universal GMP and MPFR
-        id: gmp
-        uses: actions/cache@v4
+      - uses: actions/download-artifact@v4
         with:
-          path: gmp-universal
-          key: gmp-universal-${{ hashFiles('packaging/build-gmp-universal.sh') }}
+          name: gmp-arm64
+          path: gmp-arm64
+      - uses: actions/download-artifact@v4
+        with:
+          name: gmp-x86_64
+          path: gmp-x86_64
 
-      - name: Build universal GMP and MPFR
-        if: steps.gmp.outputs.cache-hit != 'true'
+      - name: Merge the two architectures of GMP and MPFR
         run: |
-          /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
-          bash packaging/build-gmp-universal.sh gmp-universal
+          mkdir -p gmp-universal/lib
+          cp -R gmp-arm64/include gmp-universal/
+          for lib in libgmp.a libmpfr.a; do
+            lipo -create gmp-arm64/lib/$lib gmp-x86_64/lib/$lib -output gmp-universal/lib/$lib
+            lipo gmp-universal/lib/$lib -verify_arch x86_64 arm64
+          done
 
       # ── Build ─────────────────────────────────────────────────────────────
       - name: Configure with qmake
@@ -54,14 +87,13 @@ jobs:
       - name: Compile
         run: make -j$(sysctl -n hw.logicalcpu)
 
-      - name: Parser tests on both architectures (AddressSanitizer and UBSan)
+      - name: Parser tests, Apple Silicon (AddressSanitizer and UBSan)
         run: |
           mkdir build-tests && cd build-tests
           qmake ../tests/tests.pro CONFIG+=sanitize CONFIG+=release \
-            QMAKE_APPLE_DEVICE_ARCHS="x86_64 arm64" GMP_PREFIX="$PWD/../gmp-universal"
+            GMP_PREFIX="$PWD/../gmp-arm64"
           make -j$(sysctl -n hw.logicalcpu)
-          QT_QPA_PLATFORM=offscreen arch -arm64 ./p4tests
-          QT_QPA_PLATFORM=offscreen arch -x86_64 ./p4tests
+          QT_QPA_PLATFORM=offscreen ./p4tests
 
       # ── Assemble .app bundle ──────────────────────────────────────────────
       # p4 is built as a plain Unix binary (CONFIG -= app_bundle in p4.pro).
@@ -196,6 +228,7 @@ jobs:
   verify-intel:
     needs: build
     runs-on: macos-15-intel
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -207,12 +240,29 @@ jobs:
           cp -R mnt/P4.app .
           hdiutil detach "$PWD/mnt"
           bash packaging/smoke-macos.sh P4.app .
+      - name: Install Qt
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: '6.9.3'
+          cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: gmp-x86_64
+          path: gmp-x86_64
+      - name: Parser tests, Intel (AddressSanitizer and UBSan)
+        run: |
+          mkdir build-tests && cd build-tests
+          qmake ../tests/tests.pro CONFIG+=sanitize CONFIG+=release \
+            GMP_PREFIX="$PWD/../gmp-x86_64"
+          make -j$(sysctl -n hw.logicalcpu)
+          QT_QPA_PLATFORM=offscreen ./p4tests
 
   # On a version tag (1.2.3), attach the DMG to a GitHub Release
   release:
     needs: [build, verify-intel]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
